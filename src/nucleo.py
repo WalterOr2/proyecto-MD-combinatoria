@@ -59,6 +59,31 @@ def elegir_clases(nombres):
     return clases
 
 
+def construir_clases_personalizadas(textos):
+    """Crea clases C1, C2, ... a partir de textos escritos por el usuario.
+
+    Ejemplo: ["ab", "01", "!"] -> {"C1": "ab", "C2": "01", "C3": "!"}
+    Los textos vacíos se ignoran, pero se conserva el número de la fila
+    (si la fila 2 está vacía, las clases se llaman C1 y C3).
+    """
+    if not isinstance(textos, (list, tuple)):
+        raise ValueError("Las clases personalizadas deben enviarse en una lista.")
+
+    clases = {}
+    numero = 0
+    for texto in textos:
+        numero += 1
+        if not isinstance(texto, str):
+            raise ValueError("Cada clase personalizada debe ser un texto.")
+        if texto == "":
+            continue
+        clases["C" + str(numero)] = texto
+
+    if not clases:
+        raise ValueError("Escriba al menos una clase personalizada con caracteres.")
+    return clases
+
+
 def validar_longitud(longitud):
     """La longitud n debe ser un entero entre 1 y LONGITUD_MAXIMA."""
     # type(...) is int descarta True/False y números decimales como 1.5
@@ -195,18 +220,28 @@ def generar_contrasena(longitud, clases, obligatorias=(), max_intentos=100_000):
     2. Si no cumple las clases obligatorias, se descarta y se repite.
     Así, todas las cadenas aceptadas tienen la misma probabilidad 1/N.
     """
+    contrasena, intentos = generar_con_intentos(longitud, clases, obligatorias, max_intentos)
+    return contrasena
+
+
+def generar_con_intentos(longitud, clases, obligatorias=(), max_intentos=100_000):
+    """Igual que generar_contrasena, pero también devuelve cuántas cadenas
+    completas se probaron (la última es la aceptada)."""
     alfabeto, obligatorias = validar_parametros(longitud, clases, obligatorias)
     if type(max_intentos) is not int or max_intentos < 1:
         raise ValueError("max_intentos debe ser un entero positivo.")
     if contar_contrasenas(longitud, clases, obligatorias) == 0:
-        raise ValueError("Configuración imposible: no hay contraseñas válidas.")
+        raise ValueError("Configuración imposible: no hay contraseñas válidas "
+                         "(hay más clases obligatorias que posiciones).")
 
-    for intento in range(max_intentos):
+    intentos = 0
+    while intentos < max_intentos:
+        intentos += 1
         candidata = ""
         for posicion in range(longitud):
             candidata += elegir_caracter(alfabeto)
         if cumple_clases(candidata, alfabeto, clases, obligatorias):
-            return candidata
+            return candidata, intentos
 
     raise RuntimeError("No se obtuvo una contraseña válida; revise las restricciones.")
 
@@ -504,8 +539,19 @@ def analizar_escenario(longitud, clases, obligatorias=(), velocidad=1000):
         "velocidad_intentos_segundo": str(velocidad),
         "perfil_ataque": "Personalizado (valor hipotético)",
         "modelo": "Repetición permitida y selección uniforme",
+        "detalle_clases": describir_clases(clases, obligatorias),
+        "total_descartadas": str(total_sin_restricciones - total),
+        "fraccion_validas": total / total_sin_restricciones,
+        "log10_total_sin_restricciones": round(logaritmo_decimal(total_sin_restricciones), 6),
+        "log10_total": None,
+        "log10_tiempo_esperado_segundos": None,
+        "log10_tiempo_maximo_segundos": None,
     }
     if total > 0:
+        logaritmos = escala_logaritmica(total, v)
+        respuesta["log10_total"] = round(logaritmos["log10_total"], 6)
+        respuesta["log10_tiempo_esperado_segundos"] = round(logaritmos["log10_tiempo_esperado"], 6)
+        respuesta["log10_tiempo_maximo_segundos"] = round(logaritmos["log10_tiempo_maximo"], 6)
         h = entropia_bits(total)
         tiempos = tiempos_ataque(total, v)
         tiempos_v100 = tiempos_ataque(total, v * 100)
@@ -525,3 +571,365 @@ def analizar_con_perfil(longitud, clases, obligatorias=(), perfil="offline_lento
     respuesta = analizar_escenario(longitud, clases, obligatorias, velocidad)
     respuesta["perfil_ataque"] = perfil + " (referencia orientativa)"
     return respuesta
+
+
+def describir_clases(clases, obligatorias):
+    """Lista con nombre, tamaño y caracteres de cada clase (para mostrar)."""
+    detalle = []
+    for nombre, caracteres in clases.items():
+        detalle.append({
+            "nombre": nombre,
+            "tamano": len(caracteres),
+            "caracteres": caracteres,
+            "obligatoria": nombre in obligatorias,
+        })
+    return detalle
+
+
+# ---------------------------------------------------------------------------
+# 8. Inclusión-exclusión paso a paso (visualización de la Proposición 1)
+# ---------------------------------------------------------------------------
+
+def desglose_inclusion_exclusion(longitud, clases, obligatorias=()):
+    """Devuelve cada término de la suma de inclusión-exclusión.
+
+    Para cada subconjunto J de K se muestra:
+      - el signo (-1)^|J|
+      - los caracteres que quedan: q - suma de c_j (j en J)
+      - el término (q - suma c_j)^n
+      - la suma acumulada hasta ese paso
+    Al final, el total coincide con contar_contrasenas (se comprueba en las pruebas).
+    """
+    alfabeto, obligatorias = validar_parametros(longitud, clases, obligatorias)
+    q = len(alfabeto)
+
+    pasos = []
+    acumulado = 0
+    expresion = ""
+    for cantidad in range(len(obligatorias) + 1):
+        for subconjunto in combinations(obligatorias, cantidad):
+            prohibidos = 0
+            for nombre in subconjunto:
+                prohibidos += len(clases[nombre])
+            disponibles = q - prohibidos
+            termino = disponibles ** longitud
+
+            if cantidad % 2 == 0:
+                signo = "+"
+                acumulado += termino
+            else:
+                signo = "-"
+                acumulado -= termino
+
+            # Texto de la expresión, por ejemplo "5^3 - 3^3 - 3^3 + 1^3"
+            potencia = str(disponibles) + "^" + str(longitud)
+            if expresion == "":
+                expresion = potencia
+            else:
+                expresion += " " + signo + " " + potencia
+
+            pasos.append({
+                "subconjunto": list(subconjunto),
+                "tamano_subconjunto": cantidad,
+                "signo": signo,
+                "caracteres_prohibidos": prohibidos,
+                "caracteres_disponibles": disponibles,
+                "termino": str(termino),
+                "acumulado": str(acumulado),
+            })
+
+    total_sin_restricciones = q ** longitud
+    return {
+        "longitud": longitud,
+        "tamano_alfabeto": q,
+        "clases": describir_clases(clases, obligatorias),
+        "cantidad_obligatorias": len(obligatorias),
+        "cantidad_subconjuntos": len(pasos),
+        "expresion": expresion,
+        "pasos": pasos,
+        "total_contrasenas": str(acumulado),
+        "total_sin_restricciones": str(total_sin_restricciones),
+        "total_descartadas": str(total_sin_restricciones - acumulado),
+        "fraccion_validas": acumulado / total_sin_restricciones,
+    }
+
+
+# ---------------------------------------------------------------------------
+# 9. Enumeración exhaustiva: biyección entre A^n y Z_(q^n)
+#    Cada número k en {0, ..., q^n - 1} escrito en base q es una cadena.
+# ---------------------------------------------------------------------------
+
+MAXIMO_ENUMERACION = 1000
+
+
+def cadena_desde_indice(indice, alfabeto, longitud):
+    """Convierte k en la cadena cuyas cifras en base q son los símbolos.
+
+    k = d_(n-1)*q^(n-1) + ... + d_1*q + d_0  y la cadena es
+    alfabeto[d_(n-1)] ... alfabeto[d_0].
+    Ejemplo con alfabeto "ab01!" (q = 5): k = 7 = 0*25 + 1*5 + 2 -> "ab0".
+    """
+    q = len(alfabeto)
+    if type(indice) is not int or indice < 0 or indice >= q ** longitud:
+        raise ValueError("El índice debe estar entre 0 y q^n - 1.")
+
+    cifras = []
+    for posicion in range(longitud):
+        cifras.append(indice % q)      # residuo: cifra menos significativa
+        indice = indice // q           # cociente: lo que falta por escribir
+
+    cadena = ""
+    for cifra in reversed(cifras):
+        cadena += alfabeto[cifra]
+    return cadena
+
+
+def clases_faltantes(cadena, clases, obligatorias):
+    """Nombres de las clases obligatorias que NO aparecen en la cadena."""
+    faltan = []
+    for nombre in obligatorias:
+        encontrada = False
+        for caracter in cadena:
+            if caracter in clases[nombre]:
+                encontrada = True
+                break
+        if not encontrada:
+            faltan.append(nombre)
+    return faltan
+
+
+def enumerar_cadenas(longitud, clases, obligatorias=(), maximo=MAXIMO_ENUMERACION):
+    """Recorre TODAS las cadenas de A^n (solo para casos pequeños).
+
+    Sirve para ver cuáles son válidas y cuáles se descartan, y para
+    comprobar el conteo de inclusión-exclusión de forma independiente.
+    """
+    alfabeto, obligatorias = validar_parametros(longitud, clases, obligatorias)
+    q = len(alfabeto)
+    total = q ** longitud
+    if total > maximo:
+        raise ValueError("Hay " + str(total) + " cadenas; la enumeración solo se "
+                         "muestra hasta " + str(maximo) + ". Reduzca n o el alfabeto.")
+
+    cadenas = []
+    validas = 0
+    for indice in range(total):
+        cadena = cadena_desde_indice(indice, alfabeto, longitud)
+        faltan = clases_faltantes(cadena, clases, obligatorias)
+        if len(faltan) == 0:
+            validas += 1
+        cadenas.append({"indice": indice, "cadena": cadena,
+                        "valida": len(faltan) == 0, "clases_faltantes": faltan})
+
+    return {
+        "longitud": longitud,
+        "tamano_alfabeto": q,
+        "total_cadenas": total,
+        "validas": validas,
+        "descartadas": total - validas,
+        "cadenas": cadenas,
+    }
+
+
+# ---------------------------------------------------------------------------
+# 10. Curva de entropía y escala logarítmica (comparador)
+# ---------------------------------------------------------------------------
+
+LONGITUD_MAXIMA_CURVA = 128
+
+
+def logaritmo_decimal(total):
+    """log10(N) para enteros de cualquier tamaño (math.log10 acepta int grandes)."""
+    if type(total) is not int or total < 1:
+        raise ValueError("El logaritmo solo está definido para N >= 1.")
+    return math.log10(total)
+
+
+def escala_logaritmica(total, velocidad):
+    """Logaritmos base 10 de N y de los tiempos, para gráficas en escala log.
+
+    log10(N / V) = log10(N) - log10(V)
+    log10((N + 1) / (2V)) = log10(N + 1) - log10(2V)
+    """
+    v = convertir_positivo(velocidad, "La velocidad")
+    log_v = float(v.log10())
+    log_dos_v = float((2 * v).log10())
+    return {
+        "log10_total": logaritmo_decimal(total),
+        "log10_tiempo_maximo": logaritmo_decimal(total) - log_v,
+        "log10_tiempo_esperado": logaritmo_decimal(total + 1) - log_dos_v,
+    }
+
+
+def referencias_tiempo():
+    """Marcas para la escala logarítmica de tiempos (log10 de segundos)."""
+    referencias = [
+        ("1 segundo", Decimal(1)),
+        ("1 hora", Decimal(3600)),
+        ("1 día", Decimal(86400)),
+        ("1 año", Decimal(SEGUNDOS_POR_ANIO)),
+        ("1000 años", Decimal(SEGUNDOS_POR_ANIO) * 1000),
+        ("Edad del universo", EDAD_UNIVERSO_ANIOS * SEGUNDOS_POR_ANIO),
+    ]
+    marcas = []
+    for etiqueta, segundos in referencias:
+        marcas.append({"etiqueta": etiqueta, "log10_segundos": round(float(segundos.log10()), 4)})
+    return marcas
+
+
+def curva_entropia(clases, obligatorias=(), desde=1, hasta=32):
+    """Puntos (n, H) para dibujar cómo crece la entropía con la longitud.
+
+    Si para una longitud no hay contraseñas válidas (N = 0), H es None.
+    """
+    validar_longitud(desde)
+    validar_longitud(hasta)
+    if desde > hasta:
+        raise ValueError("La longitud inicial no puede ser mayor que la final.")
+    if hasta - desde + 1 > LONGITUD_MAXIMA_CURVA:
+        raise ValueError("La curva admite como máximo " + str(LONGITUD_MAXIMA_CURVA)
+                         + " longitudes.")
+
+    alfabeto, obligatorias = validar_clases(clases, obligatorias)
+    puntos = []
+    for longitud in range(desde, hasta + 1):
+        total = contar_contrasenas(longitud, clases, obligatorias)
+        entropia = None
+        if total > 0:
+            entropia = round(entropia_bits(total), 4)
+        puntos.append({"longitud": longitud, "entropia_bits": entropia,
+                       "bits_por_caracter": round(math.log2(len(alfabeto)), 4)})
+    return puntos
+
+
+# ---------------------------------------------------------------------------
+# 11. Unidad 5: simulación del rechazo byte por byte
+# ---------------------------------------------------------------------------
+
+ALFABETO_DEMOSTRACION = (CLASES_PREDEFINIDAS["minusculas"] + CLASES_PREDEFINIDAS["mayusculas"]
+                         + CLASES_PREDEFINIDAS["digitos"] + CLASES_PREDEFINIDAS["simbolos"])
+MAXIMO_BYTES_SIMULACION = 200_000
+
+
+def obtener_bytes(cantidad, bytes_fuente=None):
+    """Bytes de secrets o, en las pruebas, una lista fija de bytes conocida."""
+    if type(cantidad) is not int or cantidad < 1 or cantidad > MAXIMO_BYTES_SIMULACION:
+        raise ValueError("La cantidad de bytes debe estar entre 1 y "
+                         + str(MAXIMO_BYTES_SIMULACION) + ".")
+    if bytes_fuente is None:
+        return list(secrets.token_bytes(cantidad))
+
+    datos = list(bytes_fuente)
+    if len(datos) != cantidad:
+        raise ValueError("La lista de bytes no tiene la cantidad indicada.")
+    for b in datos:
+        if type(b) is not int or b < 0 or b > 255:
+            raise ValueError("Cada byte debe ser un entero entre 0 y 255.")
+    return datos
+
+
+def validar_tamano_byte(t):
+    """Con un solo byte (m = 256) el alfabeto debe tener entre 2 y 256 símbolos."""
+    if type(t) is not int or t < 2 or t > 256:
+        raise ValueError("Para la simulación use un alfabeto entre 2 y 256 caracteres.")
+
+
+def simular_rechazo(t, cantidad, bytes_fuente=None):
+    """Simula paso a paso la elección de caracteres con rechazo.
+
+    Para cada byte b:
+      - si b < limite  -> se acepta y el índice es b mod t
+      - si b >= limite -> se rechaza (sesgo eliminado)
+    """
+    validar_tamano_byte(t)
+    datos = obtener_bytes(cantidad, bytes_fuente)
+    limite = limite_rechazo(256, t)
+
+    pasos = []
+    aceptados = 0
+    for b in datos:
+        aceptado = b < limite
+        residuo = b % t
+        caracter = None
+        if aceptado:
+            aceptados += 1
+            if t <= len(ALFABETO_DEMOSTRACION):
+                caracter = ALFABETO_DEMOSTRACION[residuo]
+        pasos.append({
+            "byte": b,
+            "aceptado": aceptado,
+            "residuo": residuo,
+            "caracter": caracter,
+            "cociente": b // t,
+        })
+
+    return {
+        "tamano_alfabeto": t,
+        "limite": limite,
+        "pasos": pasos,
+        "aceptados": aceptados,
+        "rechazados": len(datos) - aceptados,
+    }
+
+
+def estadistico_chi_cuadrado(conteos):
+    """X^2 = suma de (observado - esperado)^2 / esperado, con esperado uniforme."""
+    if not conteos:
+        raise ValueError("Se necesita al menos una categoría.")
+    total = 0
+    for observado in conteos:
+        total += observado
+    if total == 0:
+        return 0.0
+    esperado = total / len(conteos)
+    suma = 0.0
+    for observado in conteos:
+        suma += (observado - esperado) ** 2 / esperado
+    return suma
+
+
+def distribucion_residuos(t, cantidad, bytes_fuente=None):
+    """Cuenta cuántas veces sale cada residuo con y sin rechazo.
+
+    Sin rechazo: se usan todos los bytes con b mod t (hay sesgo si t no divide 256).
+    Con rechazo: solo se usan los bytes b < limite.
+    """
+    validar_tamano_byte(t)
+    datos = obtener_bytes(cantidad, bytes_fuente)
+    limite = limite_rechazo(256, t)
+
+    sin_rechazo = [0] * t
+    con_rechazo = [0] * t
+    for b in datos:
+        sin_rechazo[b % t] += 1
+        if b < limite:
+            con_rechazo[b % t] += 1
+
+    aceptados = 0
+    for cantidad_residuo in con_rechazo:
+        aceptados += cantidad_residuo
+
+    return {
+        "tamano_alfabeto": t,
+        "muestras": len(datos),
+        "limite": limite,
+        "conteo_sin_rechazo": sin_rechazo,
+        "conteo_con_rechazo": con_rechazo,
+        "aceptados": aceptados,
+        "preimagenes_teoricas": contar_preimagenes(256, t),
+        "chi_cuadrado_sin_rechazo": round(estadistico_chi_cuadrado(sin_rechazo), 4),
+        "chi_cuadrado_con_rechazo": round(estadistico_chi_cuadrado(con_rechazo), 4),
+        "grados_libertad": t - 1,
+        "valor_critico_1_por_ciento": round(valor_critico_chi_cuadrado(t - 1), 4),
+    }
+
+
+def valor_critico_chi_cuadrado(grados, z=2.326):
+    """Percentil 99 aproximado de chi-cuadrado (fórmula de Wilson-Hilferty).
+
+    Si X^2 supera este valor, se rechaza la uniformidad con alfa = 0,01.
+    """
+    if type(grados) is not int or grados < 1:
+        raise ValueError("Los grados de libertad deben ser un entero positivo.")
+    termino = 2 / (9 * grados)
+    return grados * (1 - termino + z * math.sqrt(termino)) ** 3
