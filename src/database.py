@@ -23,7 +23,16 @@ def conectar():
     url = os.environ.get("DATABASE_URL")
     if not url:
         raise psycopg2.OperationalError("No se configuró DATABASE_URL en el archivo .env.")
-    return psycopg2.connect(url, connect_timeout=3)
+    try:
+        return psycopg2.connect(url, connect_timeout=3)
+    except UnicodeDecodeError:
+        # En Windows con PostgreSQL en español, el servidor puede responder un
+        # error de conexión (por ejemplo, contraseña incorrecta) con letras como
+        # «ó» en otra codificación. Se convierte en un error de base de datos
+        # para que la API responda 503 y la aplicación siga funcionando.
+        raise psycopg2.OperationalError(
+            "No se pudo conectar con PostgreSQL: revise usuario, contraseña y "
+            "nombre de la base en DATABASE_URL (archivo .env).")
 
 
 def crear_tabla():
@@ -45,15 +54,34 @@ def numero_o_nulo(texto):
     return Decimal(texto)
 
 
+def describir_clases(resultado):
+    """Texto corto con las clases, por ejemplo "C1{ab}*, C2{01}*, C3{!}".
+
+    El asterisco marca las clases obligatorias. Las clases grandes se
+    resumen con su tamaño: "minusculas(26)*". Nunca es una contraseña.
+    """
+    partes = []
+    for clase in resultado.get("detalle_clases", []):
+        if clase["tamano"] <= 10:
+            texto = clase["nombre"] + "{" + clase["caracteres"] + "}"
+        else:
+            texto = clase["nombre"] + "(" + str(clase["tamano"]) + ")"
+        if clase["obligatoria"]:
+            texto += "*"
+        partes.append(texto)
+    return ", ".join(partes)
+
+
 def guardar_experimento(resultado):
     """Guarda el resultado de analizar_escenario() y devuelve el id creado."""
     sql = """
         INSERT INTO experimentos (
             longitud, clases_seleccionadas, clases_obligatorias, tamano_alfabeto,
             total_contrasenas, entropia_bits, velocidad,
-            tiempo_esperado_segundos, tiempo_maximo_segundos
+            tiempo_esperado_segundos, tiempo_maximo_segundos,
+            perfil_ataque, descripcion_clases
         )
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING id
     """
     valores = (
@@ -66,6 +94,8 @@ def guardar_experimento(resultado):
         Decimal(resultado["velocidad_intentos_segundo"]),
         numero_o_nulo(resultado["tiempo_esperado_segundos"]),
         numero_o_nulo(resultado["tiempo_maximo_segundos"]),
+        resultado.get("perfil_ataque"),
+        describir_clases(resultado),
     )
     conexion = conectar()
     try:
@@ -90,7 +120,8 @@ def listar_experimentos(limite=50):
     sql = """
         SELECT id, fecha, longitud, clases_seleccionadas, clases_obligatorias,
                tamano_alfabeto, total_contrasenas::text, entropia_bits, velocidad::text,
-               tiempo_esperado_segundos::text, tiempo_maximo_segundos::text
+               tiempo_esperado_segundos::text, tiempo_maximo_segundos::text,
+               perfil_ataque, descripcion_clases
         FROM experimentos
         ORDER BY id DESC
         LIMIT %s
@@ -120,6 +151,8 @@ def listar_experimentos(limite=50):
             "velocidad": fila[8],
             "tiempo_esperado_segundos": cientifica_o_nulo(fila[9]),
             "tiempo_maximo_segundos": cientifica_o_nulo(fila[10]),
+            "perfil_ataque": fila[11],
+            "descripcion_clases": fila[12],
         })
     return experimentos
 

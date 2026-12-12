@@ -13,5 +13,11 @@ CREATE TABLE IF NOT EXISTS experimentos (
     entropia_bits             DOUBLE PRECISION,
     velocidad                 NUMERIC NOT NULL,
     tiempo_esperado_segundos  NUMERIC,
-    tiempo_maximo_segundos    NUMERIC
+    tiempo_maximo_segundos    NUMERIC,
+    perfil_ataque             TEXT,
+    descripcion_clases        TEXT
 );
+
+-- Si la tabla ya existía de una versión anterior, se agregan las columnas nuevas.
+ALTER TABLE experimentos ADD COLUMN IF NOT EXISTS perfil_ataque TEXT;
+ALTER TABLE experimentos ADD COLUMN IF NOT EXISTS descripcion_clases TEXT;
