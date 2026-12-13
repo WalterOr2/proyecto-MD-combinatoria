@@ -1,0 +1,11 @@
+# Servidor web (interfaz y API). No resuelven el problema matemático.
+fastapi>=0.115.6
+uvicorn>=0.34.0
+# Conexión a PostgreSQL (persistencia del historial)
+psycopg2-binary>=2.9.10
+# Lectura del archivo .env con las credenciales
+python-dotenv>=1.0.1
+# Pruebas y cobertura
+pytest>=8.3.4
+pytest-cov>=6.0.0
+httpx>=0.28.1
