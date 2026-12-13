@@ -1,0 +1,8 @@
+Fecha: 2026-12-12 | Entorno: Linux x86_64, Python 3.13.18 (entorno de pruebas).
+Comando: python scripts/prueba_chi_cuadrado.py
+Nota: elegir_caracter() usa indice_uniforme() (Unidad 5: bytes de secrets con rechazo).
+
+Alfabeto t = 94 | muestras = 1000000 | grados de libertad = 93
+Valor crítico aproximado (alfa = 0,01): 127.64
+1. elegir_caracter() del núcleo: X^2 = 106.27 -> NO se rechaza uniformidad
+2. b mod t sin rechazo:          X^2 = 26994.85 -> SE RECHAZA uniformidad
