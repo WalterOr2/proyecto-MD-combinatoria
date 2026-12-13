@@ -4,127 +4,341 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Generador de contraseñas y calculadora de fuerza bruta</title>
+    <script>
+        // Aplica el tema guardado antes de pintar la página (evita el parpadeo).
+        // Solo se guarda el tema; nunca contraseñas.
+        try {
+            var temaGuardado = localStorage.getItem("tema");
+            if (temaGuardado) {
+                document.documentElement.dataset.tema = temaGuardado;
+            }
+        } catch (error) {}
+    </script>
+    <link rel="preload" href="/static/fuentes/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/static/estilos.css">
 </head>
 <body>
+<div class="app">
     <header class="cabecera">
         <div>
-            <h1>Generador de contraseñas <span class="acento">&amp;</span> calculadora de fuerza bruta</h1>
-            <p class="subtitulo">Matemática Discreta I · ESPOCH · Combinatoria, inclusión-exclusión y aritmética modular</p>
+            <h1>fuerza-bruta <span>— generador de contraseñas y calculadora</span></h1>
+            <p>matemática discreta I · fie-espoch · combinatoria, inclusión-exclusión y aritmética modular</p>
         </div>
+        <button type="button" class="btn btn--secundario btn--s" id="btn-tema" aria-pressed="false">[ tema: oscuro ]</button>
     </header>
 
-    <nav class="pestanas" id="pestanas">
-        <button class="pestana activa" data-seccion="generador">Generador</button>
-        <button class="pestana" data-seccion="calculadora">Calculadora</button>
-        <button class="pestana" data-seccion="comparador">Comparador</button>
-        <button class="pestana" data-seccion="historial">Historial</button>
-        <button class="pestana" data-seccion="sesgo">Sesgo modular (U5)</button>
+    <nav class="pestanas" role="tablist" aria-label="Módulos">
+        <button type="button" role="tab" id="t-generador" aria-controls="seccion-generador" aria-selected="true" data-seccion="generador">[1] generador</button>
+        <button type="button" role="tab" id="t-calculadora" aria-controls="seccion-calculadora" aria-selected="false" tabindex="-1" data-seccion="calculadora">[2] calculadora</button>
+        <button type="button" role="tab" id="t-inclusion" aria-controls="seccion-inclusion" aria-selected="false" tabindex="-1" data-seccion="inclusion">[3] inclusión-exclusión</button>
+        <button type="button" role="tab" id="t-comparador" aria-controls="seccion-comparador" aria-selected="false" tabindex="-1" data-seccion="comparador">[4] comparador</button>
+        <button type="button" role="tab" id="t-sesgo" aria-controls="seccion-sesgo" aria-selected="false" tabindex="-1" data-seccion="sesgo">[5] sesgo-modular</button>
+        <button type="button" role="tab" id="t-historial" aria-controls="seccion-historial" aria-selected="false" tabindex="-1" data-seccion="historial">[6] historial</button>
     </nav>
 
     <main>
-        <!-- MÓDULO 1: GENERADOR -->
-        <section class="seccion activa" id="seccion-generador">
-            <div class="rejilla-dos">
-                <div class="tarjeta">
-                    <h2>Configuración</h2>
-                    <div id="formulario-generador"></div>
-                    <button class="boton principal" id="boton-generar">Generar contraseña</button>
+        <!-- [1] GENERADOR -->
+        <section class="panel dos-columnas" id="seccion-generador" role="tabpanel" aria-labelledby="t-generador">
+            <div class="config">
+                <div class="fila fila--entre">
+                    <h2 class="seccion-titulo">escenario</h2>
+                    <button type="button" class="btn btn--secundario btn--s" id="ejemplo-generador">[ ejemplo de 72 ]</button>
                 </div>
-                <div class="tarjeta">
-                    <h2>Contraseña generada</h2>
-                    <div class="caja-contrasena" id="contrasena-generada">—</div>
-                    <div class="fila-botones">
-                        <button class="boton" id="boton-copiar" disabled>Copiar</button>
-                        <button class="boton" id="boton-otra" disabled>Generar otra</button>
+                <div id="formulario-generador"></div>
+                <p class="aviso aviso--error" id="error-generador" role="alert" hidden></p>
+                <button type="button" class="btn btn--primario" id="boton-generar">[ generar ↵ ]</button>
+            </div>
+
+            <div class="resultado">
+                <h2 class="seccion-titulo">contraseña</h2>
+                <div>
+                    <p class="hero__etiqueta">contraseña generada</p>
+                    <p class="contrasena" id="contrasena-generada">—</p>
+                </div>
+                <div class="fila">
+                    <button type="button" class="btn btn--secundario" id="boton-copiar" disabled>[ copiar ]</button>
+                    <button type="button" class="btn btn--secundario" id="boton-otra" disabled>[ otra ]</button>
+                    <span class="sr-only" aria-live="polite" id="estado-copia"></span>
+                </div>
+                <p class="estado" id="mensaje-generador"></p>
+                <div id="indicador-generador" hidden></div>
+                <p class="comentario">se genera con <code>secrets</code> (fuente criptográfica). cada carácter se elige con
+                    rechazo modular, sin sesgo, y la cadena se descarta si no cumple las clases obligatorias.
+                    la contraseña no se guarda en la base de datos ni en el navegador.</p>
+            </div>
+        </section>
+
+        <!-- [2] CALCULADORA -->
+        <section class="panel dos-columnas" id="seccion-calculadora" role="tabpanel" aria-labelledby="t-calculadora" hidden>
+            <div class="config">
+                <div class="fila fila--entre">
+                    <h2 class="seccion-titulo">escenario</h2>
+                    <button type="button" class="btn btn--secundario btn--s" id="ejemplo-calculadora">[ ejemplo de 72 ]</button>
+                </div>
+                <div id="formulario-calculadora"></div>
+                <button type="button" class="btn btn--primario" id="boton-calcular">[ calcular ↵ ]</button>
+                <p class="comentario">el resultado se actualiza solo al cambiar cualquier dato.</p>
+                <p class="estado" id="mensaje-calculadora"></p>
+            </div>
+
+            <div class="resultado" aria-live="polite">
+                <h2 class="seccion-titulo">resultado</h2>
+                <div id="resultados-calculadora">
+                    <p class="comentario">configura un escenario para ver el resultado.</p>
+                </div>
+                <div class="fila">
+                    <button type="button" class="btn btn--secundario" id="boton-guardar" disabled aria-describedby="ayuda-guardar">[ guardar en historial ]</button>
+                    <p class="ayuda" id="ayuda-guardar"></p>
+                </div>
+                <p class="estado" id="mensaje-guardar"></p>
+                <p class="comentario">estimación teórica de búsqueda exhaustiva con selección uniforme: no considera
+                    bloqueos de cuenta, latencia, diccionarios ni contraseñas elegidas por personas. los perfiles son
+                    ejemplos educativos, no mediciones de hardware actual.</p>
+            </div>
+        </section>
+
+        <!-- [3] INCLUSIÓN-EXCLUSIÓN -->
+        <section class="panel" id="seccion-inclusion" role="tabpanel" aria-labelledby="t-inclusion" hidden>
+            <div class="dos-columnas">
+                <div class="config">
+                    <div class="fila fila--entre">
+                        <h2 class="seccion-titulo">escenario</h2>
+                        <button type="button" class="btn btn--secundario btn--s" id="ejemplo-inclusion">[ ejemplo de 72 ]</button>
                     </div>
-                    <p class="mensaje" id="mensaje-generador"></p>
-                    <p class="nota">Se genera con <code>secrets</code> (fuente criptográfica) y el método de rechazo:
-                        se elige una cadena completa de A<sup>n</sup> y se descarta si no cumple las clases obligatorias.
-                        La contraseña no se guarda en la base de datos ni en el navegador.</p>
+                    <div id="formulario-inclusion"></div>
+                    <div class="fila">
+                        <button type="button" class="btn btn--primario" id="boton-inclusion">[ ver desglose ↵ ]</button>
+                        <button type="button" class="btn btn--secundario" id="boton-reproducir" disabled>[ paso a paso ]</button>
+                    </div>
+                    <p class="estado" id="mensaje-inclusion"></p>
                 </div>
+
+                <div class="resultado">
+                    <h2 class="seccion-titulo">proposición 1 · inclusión-exclusión</h2>
+                    <p class="comentario"><var>E</var><sub><var>i</var></sub> son las cadenas que no usan la clase
+                        obligatoria <var>C</var><sub><var>i</var></sub>. las válidas son <var>A</var><sup><var>n</var></sup>
+                        menos la unión de los <var>E</var><sub><var>i</var></sub>: cada subconjunto <var>J</var> de
+                        obligatorias prohíbe sus clases, deja <var>q</var> − Σ<var>c</var><sub><var>j</var></sub>
+                        caracteres por posición y suma con signo (−1)<sup>|<var>J</var>|</sup>.</p>
+                    <pre class="formula"><var>N</var> = Σ<sub><var>J</var> ⊆ <var>K</var></sub> (−1)<sup>|<var>J</var>|</sup> (<var>q</var> − Σ<sub><var>j</var> ∈ <var>J</var></sub> <var>c</var><sub><var>j</var></sub>)<sup><var>n</var></sup></pre>
+                    <pre class="formula formula--instancia" id="expresion-inclusion" hidden></pre>
+                    <div id="barra-inclusion"></div>
+                </div>
+            </div>
+
+            <div class="bloque" id="tarjeta-pasos" hidden>
+                <h2 class="seccion-titulo">desglose por subconjuntos <var>J</var> ⊆ <var>K</var></h2>
+                <div class="tabla-scroll" tabindex="0" role="region" aria-label="Desglose de inclusión-exclusión">
+                    <table id="tabla-pasos"></table>
+                </div>
+            </div>
+
+            <div class="bloque" id="tarjeta-enumeracion" hidden>
+                <div class="fila fila--entre">
+                    <h2 class="seccion-titulo">todas las cadenas de <var>A</var><sup><var>n</var></sup></h2>
+                    <div class="fila" role="group" aria-label="Filtrar cadenas">
+                        <button type="button" class="btn btn--secundario btn--s filtro" data-filtro="todas" aria-pressed="true">todas</button>
+                        <button type="button" class="btn btn--secundario btn--s filtro" data-filtro="validas" aria-pressed="false">válidas</button>
+                        <button type="button" class="btn btn--secundario btn--s filtro" data-filtro="descartadas" aria-pressed="false">descartadas</button>
+                    </div>
+                </div>
+                <p class="comentario" id="nota-enumeracion"></p>
+                <ul id="rejilla-cadenas" class="cadenas"></ul>
             </div>
         </section>
 
-        <!-- MÓDULO 2: CALCULADORA -->
-        <section class="seccion" id="seccion-calculadora">
-            <div class="rejilla-dos">
-                <div class="tarjeta">
-                    <h2>Escenario</h2>
-                    <div id="formulario-calculadora"></div>
-                    <button class="boton principal" id="boton-calcular">Calcular</button>
-                    <p class="mensaje" id="mensaje-calculadora"></p>
-                </div>
-                <div class="tarjeta">
-                    <h2>Resultados</h2>
-                    <div id="resultados-calculadora" class="resultados vacio">Configure un escenario y pulse «Calcular».</div>
-                    <button class="boton" id="boton-guardar" disabled>Guardar en historial</button>
-                    <p class="mensaje" id="mensaje-guardar"></p>
-                </div>
-            </div>
-            <p class="aviso">Los tiempos son <strong>estimaciones teóricas</strong> de búsqueda exhaustiva bajo una velocidad
-                hipotética y selección uniforme. No consideran bloqueos de cuenta, latencia, diccionarios ni contraseñas
-                elegidas por personas. Los perfiles son ejemplos educativos, no mediciones de hardware actual.</p>
-        </section>
-
-        <!-- MÓDULO 3: COMPARADOR -->
-        <section class="seccion" id="seccion-comparador">
-            <div class="rejilla-dos">
-                <div class="tarjeta">
-                    <h2>Escenario A</h2>
+        <!-- [4] COMPARADOR -->
+        <section class="panel" id="seccion-comparador" role="tabpanel" aria-labelledby="t-comparador" hidden>
+            <div class="rejilla-ab">
+                <div>
+                    <h2 class="seccion-titulo">escenario <span class="nombre-a">a</span></h2>
                     <div id="formulario-a"></div>
                 </div>
-                <div class="tarjeta">
-                    <h2>Escenario B</h2>
+                <div>
+                    <h2 class="seccion-titulo">escenario <span class="nombre-b">b</span></h2>
                     <div id="formulario-b"></div>
                 </div>
             </div>
-            <button class="boton principal centrado" id="boton-comparar">Comparar escenarios</button>
-            <p class="mensaje" id="mensaje-comparador"></p>
-            <div class="tarjeta" id="tarjeta-comparacion" hidden>
-                <h2>Comparación</h2>
-                <div class="tabla-contenedor"><table id="tabla-comparacion"></table></div>
-                <h3>Entropía (bits)</h3>
-                <div id="grafica-entropia" class="grafica"></div>
+            <div class="bloque">
+                <div class="fila">
+                    <button type="button" class="btn btn--primario" id="boton-comparar">[ comparar ↵ ]</button>
+                    <p class="estado" id="mensaje-comparador"></p>
+                </div>
+            </div>
+
+            <div id="tarjeta-comparacion" hidden>
+                <div class="bloque">
+                    <h2 class="seccion-titulo">tabla comparativa</h2>
+                    <div class="tabla-scroll" tabindex="0" role="region" aria-label="Tabla comparativa de los escenarios a y b">
+                        <table id="tabla-comparacion" class="tabla-comparativa"></table>
+                    </div>
+                </div>
+
+                <div class="bloque">
+                    <div class="rejilla-ab">
+                        <div>
+                            <h2 class="seccion-titulo">entropía <var>H</var> (bits)</h2>
+                            <div id="grafica-entropia"></div>
+                            <h3 class="subtitulo">espacio de búsqueda <var>N</var> (escala log<sub>10</sub>)</h3>
+                            <div id="grafica-espacio"></div>
+                        </div>
+                        <div>
+                            <h2 class="seccion-titulo">tiempo esperado (escala logarítmica)</h2>
+                            <div id="grafica-tiempo" class="escala-log"></div>
+                            <p class="comentario">cada marca es una potencia de 10 segundos: un paso a la derecha multiplica el tiempo por 10.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bloque">
+                    <div class="fila fila--entre">
+                        <h2 class="seccion-titulo">curva de entropía según la longitud <var>n</var></h2>
+                        <div class="campo campo--linea">
+                            <label for="curva-hasta"><var>n</var> hasta</label>
+                            <input type="number" id="curva-hasta" min="2" max="128" value="32">
+                        </div>
+                    </div>
+                    <div id="grafica-curva" class="grafica-curva"></div>
+                    <p class="comentario">sin clases obligatorias la curva es la recta <var>H</var> = <var>n</var>·log₂<var>q</var>;
+                        con obligatorias queda un poco por debajo y no está definida mientras <var>n</var> sea menor
+                        que el número de obligatorias.</p>
+                </div>
             </div>
         </section>
 
-        <!-- MÓDULO 4: HISTORIAL -->
-        <section class="seccion" id="seccion-historial">
-            <div class="tarjeta">
-                <div class="fila-titulo">
-                    <h2>Historial de experimentos</h2>
-                    <button class="boton" id="boton-recargar">Actualizar</button>
+        <!-- [5] SESGO MODULAR -->
+        <section class="panel" id="seccion-sesgo" role="tabpanel" aria-labelledby="t-sesgo" hidden>
+            <div class="bloque">
+                <h2 class="seccion-titulo">unidad 5 · división euclidiana y sesgo del módulo</h2>
+                <p class="comentario">un byte aleatorio toma <var>m</var> = 256 valores. para elegir un carácter de un
+                    alfabeto de <var>t</var> símbolos se usa <var>b</var> mod <var>t</var>. si <var>t</var> no divide a 256,
+                    algunos residuos tienen más preimágenes y salen más a menudo; el rechazo descarta los bytes
+                    <var>b</var> ≥ <var>c</var>·<var>t</var> para que todos queden con la misma probabilidad.</p>
+                <div class="fila">
+                    <div class="campo campo--linea">
+                        <label for="tamano-sesgo">alfabeto <var>t</var></label>
+                        <input type="number" id="tamano-sesgo" min="2" max="256" value="94">
+                    </div>
+                    <button type="button" class="btn btn--primario" id="boton-sesgo">[ analizar ↵ ]</button>
+                    <div class="fila" role="group" aria-label="Tamaños de ejemplo">
+                        <button type="button" class="op" data-tamano="94">t=94</button>
+                        <button type="button" class="op" data-tamano="62">t=62</button>
+                        <button type="button" class="op" data-tamano="26">t=26</button>
+                        <button type="button" class="op" data-tamano="64">t=64</button>
+                    </div>
                 </div>
-                <p class="nota">Se guardan parámetros y resultados en PostgreSQL. Nunca se guardan contraseñas.</p>
-                <p class="mensaje" id="mensaje-historial"></p>
-                <div class="tabla-contenedor"><table id="tabla-historial"></table></div>
+                <p class="estado" id="mensaje-sesgo"></p>
+                <div id="resultados-sesgo" class="bloque"></div>
+            </div>
+
+            <div class="bloque">
+                <h2 class="seccion-titulo">simulación byte por byte</h2>
+                <div class="fila">
+                    <div class="campo campo--linea">
+                        <label for="cantidad-simulacion">bytes</label>
+                        <input type="number" id="cantidad-simulacion" min="1" max="500" value="30">
+                    </div>
+                    <div class="campo campo--linea">
+                        <label for="velocidad-simulacion">velocidad</label>
+                        <input type="range" id="velocidad-simulacion" min="80" max="1500" value="600" aria-describedby="texto-velocidad">
+                        <span class="ayuda" id="texto-velocidad"></span>
+                    </div>
+                </div>
+                <div class="fila">
+                    <button type="button" class="btn btn--primario" id="boton-simular">[ iniciar ]</button>
+                    <button type="button" class="btn btn--secundario" id="boton-pausa" disabled>[ pausar ]</button>
+                    <button type="button" class="btn btn--secundario" id="boton-paso" disabled>[ paso ]</button>
+                </div>
+
+                <div class="pasos-sim" aria-live="polite">
+                    <div class="paso-sim">
+                        <p class="paso-sim__etiqueta">byte <var>b</var></p>
+                        <p class="paso-sim__valor" id="sim-byte">—</p>
+                        <p class="paso-sim__detalle" id="sim-binario"></p>
+                    </div>
+                    <div class="paso-sim" id="sim-decision-caja">
+                        <p class="paso-sim__etiqueta">¿<var>b</var> &lt; límite?</p>
+                        <p class="paso-sim__valor" id="sim-decision">—</p>
+                        <p class="paso-sim__detalle" id="sim-limite"></p>
+                    </div>
+                    <div class="paso-sim">
+                        <p class="paso-sim__etiqueta"><var>b</var> mod <var>t</var></p>
+                        <p class="paso-sim__valor" id="sim-residuo">—</p>
+                        <p class="paso-sim__detalle" id="sim-division"></p>
+                    </div>
+                    <div class="paso-sim">
+                        <p class="paso-sim__etiqueta">carácter</p>
+                        <p class="paso-sim__valor cifra-acento" id="sim-caracter">—</p>
+                    </div>
+                </div>
+                <p class="linea-sim" id="linea-sim"></p>
+
+                <div class="dos-columnas">
+                    <div class="config">
+                        <div>
+                            <div class="kv"><span>aceptados</span><span class="kv__guia"></span><b class="kv__valor" id="sim-aceptados">0</b></div>
+                            <div class="kv"><span>rechazados</span><span class="kv__guia"></span><b class="kv__valor" id="sim-rechazados">0</b></div>
+                            <div class="kv"><span>cadena formada</span><span class="kv__guia"></span><b class="kv__valor cifra-acento" id="sim-cadena">—</b></div>
+                        </div>
+                        <ul class="registro-sim" id="historial-bytes" aria-label="Registro de bytes simulados"></ul>
+                    </div>
+                    <div class="resultado">
+                        <div class="rejilla-con-ejes">
+                            <ol class="eje-filas" aria-hidden="true">
+                                <li>0</li><li class="solo-angosto">16</li><li>32</li><li class="solo-angosto">48</li>
+                                <li>64</li><li class="solo-angosto">80</li><li>96</li><li class="solo-angosto">112</li>
+                                <li>128</li><li class="solo-angosto">144</li><li>160</li><li class="solo-angosto">176</li>
+                                <li>192</li><li class="solo-angosto">208</li><li>224</li><li class="solo-angosto">240</li>
+                            </ol>
+                            <div id="tira-bytes" class="rejilla" role="img" aria-label="Los 256 valores de un byte"></div>
+                        </div>
+                        <ul class="leyenda" id="leyenda-tira"></ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bloque">
+                <div class="fila fila--entre">
+                    <h2 class="seccion-titulo">distribución de residuos: antes y después del rechazo</h2>
+                    <div class="fila">
+                        <div class="campo campo--linea">
+                            <label for="muestras-distribucion">muestras</label>
+                            <input type="number" id="muestras-distribucion" min="1000" max="200000" step="1000" value="100000" style="width: 120px">
+                        </div>
+                        <button type="button" class="btn btn--primario" id="boton-distribucion">[ simular ↵ ]</button>
+                    </div>
+                </div>
+                <p class="estado" id="mensaje-distribucion"></p>
+                <div id="resultados-distribucion" class="rejilla-ab"></div>
             </div>
         </section>
 
-        <!-- MÓDULO 5: SESGO MODULAR -->
-        <section class="seccion" id="seccion-sesgo">
-            <div class="tarjeta">
-                <h2>Unidad 5: división euclidiana y sesgo del módulo</h2>
-                <p class="nota">Un byte aleatorio toma m = 256 valores. Para elegir un carácter de un alfabeto de t símbolos
-                    se usa b mod t. Si t no divide a 256, algunos residuos tienen más preimágenes y salen más a menudo.
-                    El método de rechazo descarta los bytes b &ge; c·t para que todos queden con la misma probabilidad.</p>
-                <div class="fila-campos">
-                    <label>Tamaño del alfabeto t
-                        <input type="number" id="tamano-sesgo" min="1" max="256" value="94">
-                    </label>
-                    <button class="boton principal" id="boton-sesgo">Analizar</button>
+        <!-- [6] HISTORIAL -->
+        <section class="panel" id="seccion-historial" role="tabpanel" aria-labelledby="t-historial" hidden>
+            <div class="bloque">
+                <div class="fila fila--entre">
+                    <h2 class="seccion-titulo">historial de experimentos</h2>
+                    <button type="button" class="btn btn--secundario btn--s" id="boton-recargar">[ actualizar ]</button>
                 </div>
-                <p class="mensaje" id="mensaje-sesgo"></p>
-                <div id="resultados-sesgo"></div>
+                <p class="comentario">se guardan parámetros y resultados en postgresql (columnas NUMERIC, sin pérdida de
+                    precisión). nunca se guardan contraseñas.</p>
+                <div class="aviso" id="aviso-historial" role="status" hidden>
+                    historial sin conexión: postgresql no responde. los cálculos y la generación siguen funcionando.
+                    <button type="button" class="btn btn--secundario btn--s" id="boton-reintentar">[ reintentar ]</button>
+                </div>
+                <p class="estado" id="mensaje-historial"></p>
+                <div class="tabla-scroll" tabindex="0" role="region" aria-label="Experimentos guardados">
+                    <table id="tabla-historial"></table>
+                </div>
             </div>
         </section>
     </main>
 
     <footer class="pie">
-        Proyecto integrador · Matemática Discreta I · FIE-ESPOCH · Herramienta educativa
+        <p class="comentario">herramienta educativa: los tiempos son teóricos y no sustituyen una evaluación de seguridad real.</p>
     </footer>
+</div>
 
-    <script src="/static/script.js"></script>
+<script src="/static/script.js"></script>
 </body>
 </html>
