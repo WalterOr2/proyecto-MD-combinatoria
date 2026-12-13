@@ -28,16 +28,27 @@ app.mount("/static", StaticFiles(directory=CARPETA_FRONTEND), name="static")
 
 class Escenario(BaseModel):
     longitud: int
-    clases: list[str]
+    clases: list[str] = []
     obligatorias: list[str] = []
+    # Clases escritas a mano, por ejemplo ["ab", "01", "!"] -> C1, C2, C3.
+    # Si se envían, reemplazan a las clases predefinidas.
+    clases_personalizadas: list[str] = []
     velocidad: str = "1000"           # texto para no perder precisión ("1e10")
     perfil: str = "personalizado"     # o un perfil de nucleo.PERFILES_ATAQUE
 
 
 class PedidoGenerar(BaseModel):
     longitud: int
-    clases: list[str]
+    clases: list[str] = []
     obligatorias: list[str] = []
+    clases_personalizadas: list[str] = []
+
+
+class PedidoCurva(BaseModel):
+    escenario_a: Escenario
+    escenario_b: Escenario
+    desde: int = 1
+    hasta: int = 32
 
 
 class PedidoComparar(BaseModel):
@@ -88,9 +99,16 @@ def error_de_formato(peticion, error):
 # Funciones auxiliares
 # ---------------------------------------------------------------------------
 
+def obtener_clases(pedido):
+    """Clases personalizadas si el usuario las escribió; si no, las predefinidas."""
+    if len(pedido.clases_personalizadas) > 0:
+        return nucleo.construir_clases_personalizadas(pedido.clases_personalizadas)
+    return nucleo.elegir_clases(pedido.clases)
+
+
 def analizar(escenario):
     """Convierte la petición en una llamada a la función del núcleo."""
-    clases = nucleo.elegir_clases(escenario.clases)
+    clases = obtener_clases(escenario)
     if escenario.perfil == "personalizado":
         return nucleo.analizar_escenario(escenario.longitud, clases,
                                          escenario.obligatorias, escenario.velocidad)
@@ -125,11 +143,21 @@ def calcular(escenario: Escenario):
 
 @app.post("/api/generar")
 def generar(pedido: PedidoGenerar):
-    clases = nucleo.elegir_clases(pedido.clases)
-    contrasena = nucleo.generar_contrasena(pedido.longitud, clases, pedido.obligatorias)
+    clases = obtener_clases(pedido)
+    contrasena, intentos = nucleo.generar_con_intentos(pedido.longitud, clases,
+                                                        pedido.obligatorias)
+    analisis = nucleo.analizar_escenario(pedido.longitud, clases, pedido.obligatorias)
     # La contraseña solo se devuelve al usuario: no se guarda ni se registra.
-    return JSONResponse(content={"contrasena": contrasena},
-                        headers={"Cache-Control": "no-store"})
+    contenido = {
+        "contrasena": contrasena,
+        "cadenas_probadas": intentos,
+        "entropia_bits": analisis["entropia_bits"],
+        "clasificacion_educativa": analisis["clasificacion_educativa"],
+        "total_contrasenas": analisis["total_contrasenas"],
+        "tamano_alfabeto": analisis["tamano_alfabeto"],
+        "fraccion_validas": analisis["fraccion_validas"],
+    }
+    return JSONResponse(content=contenido, headers={"Cache-Control": "no-store"})
 
 
 @app.post("/api/comparar")
@@ -141,11 +169,59 @@ def comparar(pedido: PedidoComparar):
     }
 
 
+@app.post("/api/curva-entropia")
+def curva_entropia(pedido: PedidoCurva):
+    """Entropía según la longitud para los dos escenarios del comparador."""
+    clases_a = obtener_clases(pedido.escenario_a)
+    clases_b = obtener_clases(pedido.escenario_b)
+    return {
+        "escenario_a": nucleo.curva_entropia(clases_a, pedido.escenario_a.obligatorias,
+                                             pedido.desde, pedido.hasta),
+        "escenario_b": nucleo.curva_entropia(clases_b, pedido.escenario_b.obligatorias,
+                                             pedido.desde, pedido.hasta),
+    }
+
+
+@app.post("/api/inclusion-exclusion")
+def inclusion_exclusion(escenario: Escenario):
+    clases = obtener_clases(escenario)
+    return nucleo.desglose_inclusion_exclusion(escenario.longitud, clases,
+                                               escenario.obligatorias)
+
+
+@app.post("/api/enumerar")
+def enumerar(escenario: Escenario):
+    clases = obtener_clases(escenario)
+    return nucleo.enumerar_cadenas(escenario.longitud, clases, escenario.obligatorias)
+
+
+@app.get("/api/perfiles")
+def perfiles():
+    return nucleo.PERFILES_ATAQUE
+
+
+@app.get("/api/referencias-tiempo")
+def referencias_tiempo():
+    return nucleo.referencias_tiempo()
+
+
 @app.get("/api/sesgo-modular")
 def sesgo_modular(tamano: int = 94):
     if tamano < 1 or tamano > 256:
         raise ValueError("Para la visualización use un alfabeto entre 1 y 256 caracteres.")
     return nucleo.analizar_sesgo_modular(tamano, 256)
+
+
+@app.get("/api/simular-rechazo")
+def simular_rechazo(tamano: int = 94, cantidad: int = 40):
+    if cantidad > 500:
+        raise ValueError("La simulación paso a paso admite como máximo 500 bytes.")
+    return nucleo.simular_rechazo(tamano, cantidad)
+
+
+@app.get("/api/distribucion-residuos")
+def distribucion_residuos(tamano: int = 94, cantidad: int = 100_000):
+    return nucleo.distribucion_residuos(tamano, cantidad)
 
 
 @app.get("/api/historial")
