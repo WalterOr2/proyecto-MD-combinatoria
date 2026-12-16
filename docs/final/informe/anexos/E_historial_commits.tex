@@ -1,9 +1,9 @@
 % =====================================================================
-%  Anexo D. Historial de commits
+%  Anexo E. Historial de commits
 % =====================================================================
 \section{Historial de commits y flujo de integración}\label{anx:commits}
 
-El trabajo se organizó en una rama \codigo{feature/*} por integrante. Cada rama se integró a \codigo{main} mediante un \emph{pull request} revisado y fusionado con \emph{merge commit}, de modo que cada commit conserva a su autor.
+El historial presentado registra seis ramas por rol y una rama adicional para la simplificación final. Los cambios se integraron a \codigo{main} mediante \emph{pull requests} con \emph{merge commits}. La Tabla~\ref{tab:ramas} identifica los responsables y las cuentas registradas en GitHub; el uso de IA se describe por separado en el Anexo~\ref{anx:ia}.
 
 \begin{table}[H]
 \centering
@@ -19,25 +19,30 @@ El trabajo se organizó en una rama \codigo{feature/*} por integrante. Cada rama
 \codigo{interfaz-api} & Sebastián Averos & \codigo{sebas-gamedev} & 5 & API e interfaz web \\
 \codigo{pruebas-verificacion} & Anthony Coello & \codigo{anthony-coello} & 6 & Pruebas, scripts y evidencias \\
 \codigo{integracion-final} & Carlos Villamar & \codigo{Carlos-24-prod} & 1 & Registro de cambios y carpeta del informe \\
+\codigo{simplificacion} & José Gómez & \codigo{zucoxd} & 1 & Versión simplificada, validaciones de entrada y entregables finales \\
 \midrule
-\textbf{Total} & & & \textbf{24} & más 6 \emph{merge commits} de los \emph{pull requests} \\
+\textbf{Total} & & & \textbf{25} & más 7 \emph{merge commits} de los \emph{pull requests} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-El historial de \codigo{main} tiene 31 commits: el commit inicial, los 24 de trabajo y los 6 \emph{merge commits} de los \emph{pull requests} \#1 a \#6. La plataforma reconoce a los seis integrantes como contribuidores (Figura~\ref{fig:repositorio}). Las capturas corresponden a ese estado del repositorio.
-
-\pendiente{después de integrar la versión simplificada del código (rama, pull request y merge), actualizar el conteo de commits de este párrafo y de la Tabla~\ref{tab:ramas}, y reemplazar las capturas por otras del estado final, más legibles}
+El historial de \codigo{main} al 15 de diciembre de 2026, según las evidencias aportadas por el grupo, registra 33 commits: el commit inicial, los 25 de trabajo y los 7 \emph{merge commits} de los \emph{pull requests} \#1 a \#7. El repositorio muestra 8 ramas: \codigo{main} y las siete \codigo{feature/*} de la Tabla~\ref{tab:ramas}. El \emph{pull request} \#7 integró la versión simplificada del código (72 archivos). La plataforma muestra seis contribuidores (Figura~\ref{fig:repositorio}). Las subfiguras (c) a (e) son capturas anteriores al \emph{pull request} \#7 y documentan el historial previo.
 
 \begin{figure}[H]
 \centering
 \begin{subfigure}[t]{0.41\linewidth}\centering
 \includegraphics[width=\linewidth]{figuras/repositorio.png}
-\caption{Repositorio: 31 commits, 7 ramas y 6 contribuidores}\label{fig:repositorio}
+\caption{Repositorio: 33 commits, 8 ramas y 6 contribuidores}\label{fig:repositorio}
 \end{subfigure}\hspace{0.04\linewidth}
 \begin{subfigure}[t]{0.41\linewidth}\centering
 \includegraphics[width=\linewidth]{figuras/commits_1.png}
-\caption{\emph{Merges} y commits de la interfaz y la API}\label{fig:commits}
+\caption{\emph{Pull request} \#7, merges \#4 a \#6 y commits de la interfaz}\label{fig:commits}
+\end{subfigure}
+
+\medskip
+\begin{subfigure}[t]{0.54\linewidth}\centering
+\includegraphics[width=\linewidth]{figuras/commits_intermedio.png}
+\caption{Merges \#4, \#3 y \#1}
 \end{subfigure}
 
 \medskip

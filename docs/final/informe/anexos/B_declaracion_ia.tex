@@ -1,0 +1,48 @@
+\section{Declaración de uso de herramientas de IA}\label{anx:ia}
+
+Declaración de las herramientas de inteligencia artificial utilizadas como apoyo durante el desarrollo del proyecto y su verificación por parte del equipo.
+
+{\small\setstretch{1.0}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.85cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{4.55cm}@{}}
+\toprule
+\textbf{Herramienta} & \textbf{Sección o archivo donde se usó} & \textbf{Propósito} & \textbf{Cómo se verificó el resultado} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Herramienta} & \textbf{Sección o archivo donde se usó} & \textbf{Propósito} & \textbf{Cómo se verificó el resultado} \\
+\midrule
+\endhead
+ChatGPT (OpenAI) & Informe técnico (secciones 1--7) y artículo IEEE & Revisión de ortografía, claridad de redacción, coherencia entre secciones y ajuste de formato en \LaTeX. & Lectura completa por todos los integrantes, verificación de cifras contra las salidas reales del programa y revisión frente al instructivo. \\
+\addlinespace
+ChatGPT (OpenAI) & Marco matemático (sección 2, proposiciones 1--4) & Revisión de notación formal y sugerencia de organización expositiva para las demostraciones planteadas por el grupo. & Comprobación algebraica paso a paso de cada demostración y contraste con las definiciones de Rosen, Epp y Grimaldi. \\
+\addlinespace
+Claude (Anthropic) & \codigo{src/nucleo.py} y \codigo{tests/test\_nucleo.py} & Depuración de validación de tipos, revisión de casos borde y simplificación de funciones escritas por el equipo (incluidas las de la Unidad 5). & Ejecución de las 34 pruebas automatizadas con \texttt{pytest}, verificación del 100\,\% de cobertura y cálculo manual de los casos $N = 72$ y $256 = 2 \cdot 94 + 68$. \\
+\addlinespace
+Claude (Anthropic) & \codigo{src/main.py}, \codigo{src/frontend/}, \codigo{src/database.py} y \codigo{docs-site/} & Apoyo en la depuración de rutas de la API, manejo de errores HTTP y organización del manual de usuario. & Pruebas funcionales locales en el navegador, verificación de respuestas JSON e integración con PostgreSQL. \\
+\addlinespace
+ChatGPT (OpenAI) & Referencias bibliográficas (sección 8) & Revisión del formato de citas y referencias en normas APA 7.ª edición e IEEE. & Comprobación manual de que cada libro, estándar y documentación oficial exista y coincida con lo citado en el texto. \\
+\bottomrule
+\end{longtable}}
+
+\vspace{0.3cm}
+\noindent $\square$ Declaramos que no utilizamos herramientas de inteligencia artificial generativa en este trabajo.
+
+\needspace{10\baselineskip}
+\noindent Declaramos que la información anterior es verídica y que todos los integrantes comprendemos y podemos explicar el contenido entregado, incluidos los desarrollos matemáticos y el código.
+
+\medskip
+{\small\setstretch{1.0}
+\begin{tabularx}{\linewidth}{@{}>{\centering\arraybackslash}X >{\centering\arraybackslash}X@{}}
+\includegraphics[width=4.4cm,height=1.65cm,keepaspectratio]{firmas/villamar.png} & \includegraphics[width=4.4cm,height=1.65cm,keepaspectratio]{firmas/orozco.png} \\
+\rule{6cm}{0.4pt} & \rule{6cm}{0.4pt} \\
+Carlos Daniel Villamar Zaldumbide & Walter Sebastián Orozco Villarroel \\[0.5cm]
+\includegraphics[width=4.4cm,height=1.65cm,keepaspectratio]{firmas/delgado.png} & \includegraphics[width=4.4cm,height=1.65cm,keepaspectratio]{firmas/gomez.png} \\
+\rule{6cm}{0.4pt} & \rule{6cm}{0.4pt} \\
+Gabriel Andrés Delgado Basantes & José David Gómez Yumibanda \\[0.5cm]
+\includegraphics[width=4.4cm,height=1.65cm,keepaspectratio]{firmas/averos.png} & \includegraphics[width=4.4cm,height=1.65cm,keepaspectratio]{firmas/coello.png} \\
+\rule{6cm}{0.4pt} & \rule{6cm}{0.4pt} \\
+Edison Sebastián Averos Zambrano & Anthony Fernando Coello Astudillo \\
+\end{tabularx}}
+
+\vspace{0.3cm}
+\noindent \textbf{Fecha del informe:} \fechaentrega

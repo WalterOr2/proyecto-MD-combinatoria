@@ -51,11 +51,15 @@
 \renewcommand{\thesection}{\Alph{section}}
 \section*{10. Anexos}
 \addcontentsline{toc}{section}{10. Anexos}
-% Letras oficiales del instructivo: la matriz (B) va primero.
-\setcounter{section}{1}\input{anexos/B_matriz_observaciones}   % Anexo B
-\setcounter{section}{0}\input{anexos/A_coevaluacion}           % Anexo A
-\setcounter{section}{2}\input{anexos/C_instalacion_y_uso}      % Anexo C
-\setcounter{section}{3}\input{anexos/D_historial_commits}      % Anexo D
-\setcounter{section}{4}\input{anexos/E_evidencias_adicionales} % Anexo E
+% Anexos oficiales: C primero, seguido de A y B.
+\setcounter{section}{2}\input{anexos/C_matriz_observaciones}
+\clearpage
+\setcounter{section}{0}\input{anexos/A_coevaluacion}
+\clearpage
+\setcounter{section}{1}\input{anexos/B_declaracion_ia}
+\clearpage
+\setcounter{section}{3}\input{anexos/D_instalacion_y_uso}
+\setcounter{section}{4}\input{anexos/E_historial_commits}
+\setcounter{section}{5}\input{anexos/F_evidencias_adicionales}
 
 \end{document}
