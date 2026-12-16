@@ -1,0 +1,51 @@
+% =====================================================================
+%  Anexo E. Evidencias adicionales
+% =====================================================================
+\section{Evidencias adicionales}\label{anx:evidencias}
+
+\subsection{Casos de referencia}
+
+La Tabla~\ref{tab:casos_ref} compara cada caso de referencia del proyecto con lo que devuelve el código (\codigo{nucleo.analizar}, \codigo{analizar\_sesgo} y la API con PostgreSQL), en la ejecución del 15 de diciembre de 2026. Todos los casos coinciden con el valor esperado, y las pruebas automatizadas de la Sección~\ref{sec:verificacion} verifican la mayoría de ellos.
+
+\begin{table}[H]
+\centering
+\caption{Casos de referencia: valor esperado y resultado del programa}\label{tab:casos_ref}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.2cm} X@{}}
+\toprule
+\textbf{Caso} & \textbf{Resultado del programa} \\
+\midrule
+Ejemplo mínimo ($A = \{a,b,0,1,!\}$, $n = 3$) & $N = 5^{3} - 3^{3} - 3^{3} + 1^{3} = 72$ \\
+8 minúsculas & $N = 26^{8}$; $H = 37{,}60$ bits \\
+12 caracteres, 94 símbolos, sin obligatorias & $H = 78{,}66$ bits \\
+12 caracteres, 4 clases obligatorias & $N = 333\,061\,772\,956\,016\,262\,512\,640$; $H = 78{,}14$ bits; 69,98\,\% de cadenas válidas \\
+El caso anterior con $r = 10^{11}$ intentos/s & $E[T] \approx 52\,770{,}45$ años \\
+3 posiciones, 4 clases obligatorias & $N = 0$; entropía y tiempos no definidos; generar responde «Configuración imposible» \\
+Longitud 1000, 4 clases obligatorias & $N$ exacto de 1974 dígitos \\
+Sesgo modular, $t = 94$ & $256 = 2 \cdot 94 + 68$; límite 188; con rechazo, 2 preimágenes por residuo \\
+Sesgo modular, $t = 64$ & $256 = 4 \cdot 64 + 0$; límite 256: no se rechaza ningún byte \\
+Persistencia en PostgreSQL & Se guarda y se lista el escenario; las columnas son id, fecha, longitud, clases, obligatorias, $N$ y $H$ (ninguna para contraseñas) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Prueba chi-cuadrado}
+
+\begin{lstlisting}[language={},numbers=none,caption={Salida de \codigo{python scripts/prueba\_chi\_cuadrado.py} (\codigo{docs/evidencias/chi\_cuadrado.txt})},label={lst:chi_salida}]
+t = 94 | muestras = 1000000 | valor crítico (alfa = 0,01): 127.64
+núcleo con rechazo: X^2 = 82.16 -> no se rechaza la uniformidad
+b mod t sin rechazo: X^2 = 26915.54 -> se rechaza la uniformidad
+\end{lstlisting}
+
+\subsection{Rendimiento}
+
+\begin{lstlisting}[language={},numbers=none,caption={Salida de \codigo{python scripts/medir\_rendimiento.py} en milisegundos (\codigo{docs/evidencias/rendimiento.md})},label={lst:rend_salida}]
+| n    | k | Dígitos de N | contar | analizar | generar |
+| 8    | 0 | 16           | 0.0009 | 0.0092   | 0.0186  |
+| 12   | 4 | 24           | 0.0048 | 0.0251   | 0.0357  |
+| 64   | 4 | 127          | 0.0064 | 0.0325   | 0.1125  |
+| 256  | 4 | 506          | 0.0113 | 0.0721   | 0.4294  |
+| 1000 | 4 | 1974         | 0.0728 | 0.7271   | 1.6943  |
+\end{lstlisting}
+
+Ambas salidas se obtuvieron el 15 de diciembre de 2026, antes de añadir a \codigo{indice\_uniforme} y a la lectura de la velocidad las validaciones de entrada del Código~\ref{lst:indice}. Esas validaciones no cambian el algoritmo de rechazo ni las fórmulas. El valor de $X^{2}$ del generador y los tiempos cambian ligeramente en cada ejecución.

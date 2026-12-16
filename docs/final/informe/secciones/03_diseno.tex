@@ -1,0 +1,171 @@
+% =====================================================================
+%  3. Diseño de la solución
+% =====================================================================
+\section{Diseño de la solución}\label{sec:diseno}
+
+\subsection{Arquitectura}
+
+Se conserva la arquitectura por capas del anteproyecto (Figura~\ref{fig:arquitectura}). La regla central es que \emph{toda la matemática vive en un solo módulo}: el núcleo no conoce la web ni la base de datos, la API solo traduce entre JSON y llamadas al núcleo, y el navegador solo presenta resultados. Esto cumple la exigencia de que el núcleo pueda probarse sin interfaz ni base de datos.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  caja/.style={draw=azulinst, fill=grisclaro, rounded corners=2pt, minimum width=4.4cm, minimum height=1.25cm, align=center, font=\small},
+  flecha/.style={-{Latex[length=2.2mm]}, thick, azulinst},
+  etiqueta/.style={font=\scriptsize, fill=white, inner sep=1.5pt}]
+\node[caja] (front) {\textbf{Interfaz web}\\HTML, CSS y JavaScript\\\scriptsize\codigo{src/frontend/}};
+\node[caja, right=2.6cm of front] (docs) {\textbf{Manual de usuario}\\Docusaurus\\\scriptsize\codigo{docs-site/}};
+\node[caja, below=1.4cm of front] (api) {\textbf{API REST}\\Python + FastAPI + Pydantic\\\scriptsize\codigo{src/main.py}};
+\node[caja, below left=1.4cm and -1.3cm of api] (nucleo) {\textbf{Núcleo matemático}\\Python estándar\\\scriptsize\codigo{src/nucleo.py}};
+\node[caja, below right=1.4cm and -1.3cm of api] (bd) {\textbf{Historial}\\psycopg2 + PostgreSQL\\\scriptsize\codigo{src/database.py}};
+\node[caja, right=2.6cm of api, minimum width=3.6cm] (tests) {\textbf{Pruebas}\\pytest + pytest-cov\\\scriptsize\codigo{tests/}};
+\draw[flecha] (front) -- node[etiqueta]{enlace de ayuda} (docs);
+\draw[flecha] ([xshift=-6pt]front.south) -- node[etiqueta, left=2pt]{JSON (fetch)} ([xshift=-6pt]api.north);
+\draw[flecha] ([xshift=6pt]api.north) -- node[etiqueta, right=2pt]{JSON} ([xshift=6pt]front.south);
+\draw[flecha] (api) -- node[etiqueta]{llamadas} (nucleo);
+\draw[flecha] (api) -- node[etiqueta]{SQL con \%s} (bd);
+\draw[flecha, dashed] (tests) -- node[etiqueta]{prueban} (api);
+\draw[flecha, dashed] (tests.south) |- ([yshift=-6mm]nucleo.south) -- node[etiqueta, pos=0.5, right=1pt]{} (nucleo.south);
+\end{tikzpicture}
+\caption{Arquitectura por capas de la aplicación}\label{fig:arquitectura}
+\end{figure}
+
+El servidor \codigo{uvicorn} ejecuta la aplicación FastAPI en \codigo{http://localhost:8000}, entrega los archivos estáticos de la interfaz y atiende, además de \codigo{GET /} (la página), cinco rutas de la API: \codigo{POST /api/calcular} llama a \codigo{analizar}, \codigo{POST /api/generar} a \codigo{generar\_contrasena}, \codigo{GET /api/sesgo} a \codigo{analizar\_sesgo}, y \codigo{GET} y \codigo{POST /api/historial} consultan y guardan escenarios. Si PostgreSQL no responde, solo el historial deja de funcionar: la API devuelve el código 503 y el resto de la página sigue operativo.
+
+
+
+\subsection{Estructuras de datos y su justificación desde el modelo}
+
+\begin{table}[H]
+\centering
+\caption{Estructuras de datos elegidas}\label{tab:estructuras}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{3.6cm} X@{}}
+\toprule
+\textbf{Elemento formal} & \textbf{Estructura} & \textbf{Justificación} \\
+\midrule
+Clases $C_i$ & Diccionario \codigo{nombre → str} & Cada clase es un conjunto finito con nombre; la cadena conserva un orden fijo, necesario para $\varphi_n$. \\
+Alfabeto $A$ & Cadena \codigo{str} (concatenación) & Las clases son disjuntas (se valida), así que la concatenación tiene $q = \sum c_i$ símbolos sin repetir. \\
+$N$ y $q^{n}$ & Entero \codigo{int} de Python & Precisión arbitraria: $94^{1000}$ tiene 1974 dígitos y se calcula de forma exacta. \\
+$N$ en JSON & Cadena de texto & JavaScript solo representa enteros exactos hasta $2^{53} - 1$ \parencite{mdn_maxsafe}. \\
+$N$ en PostgreSQL & Columna \codigo{NUMERIC} & \codigo{BIGINT} llega a $9{,}2 \times 10^{18}$; \codigo{NUMERIC} sin escala guarda el valor exacto \parencite{postgres_numeric}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Algoritmos}
+
+Los Algoritmos~\ref{alg:contar} a~\ref{alg:base} describen el núcleo en pseudocódigo. Cada uno corresponde a una proposición de la sección~\ref{sec:marco}.
+
+\begin{algorithm}[H]
+\caption{\textsc{Contar}: número de contraseñas válidas (Proposición~\ref{prop:ie})}\label{alg:contar}
+\begin{algorithmic}[1]
+\Require longitud $n$, clases $\{C_i\}$, obligatorias $K$
+\Ensure $N = |S_n|$
+\State validar $n$, las clases y $K \subseteq$ clases seleccionadas
+\State $q \gets \sum_i |C_i|$; \ $k \gets |K|$; \ $total \gets 0$
+\For{$s \gets 0$ \textbf{hasta} $k$}
+  \ForAll{$J \subseteq K$ con $|J| = s$}
+    \State $d \gets q - \sum_{j \in J} |C_j|$
+    \If{$s$ es par} $total \gets total + d^{n}$ \Else\ $total \gets total - d^{n}$
+    \EndIf
+  \EndFor
+\EndFor
+\State \Return $total$ \Comment{da $q^{n}$ si $K = \varnothing$ y $0$ si $k > n$}
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{\textsc{ÍndiceUniforme}: entero uniforme en $\Zn{t}$ por rechazo (Proposición~\ref{prop:sesgo})}\label{alg:indice}
+\begin{algorithmic}[1]
+\Require tamaño del alfabeto $1 \le t \le 256$
+\Ensure $j$ uniforme en $\{0, \dots, t-1\}$
+\State $(c, \rho) \gets$ \textsc{DivisiónEuclidiana}$(256, t)$; \ $limite \gets c \cdot t$
+\Loop
+  \State $b \gets$ un byte de la fuente criptográfica, en $\{0, \dots, 255\}$
+  \If{$b < limite$} \Return $b \bmod t$ \Comment{cada $j$ tiene $c$ preimágenes}
+  \EndIf
+  \State \Comment{si $b \ge limite$, se descarta y se repite}
+\EndLoop
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{\textsc{Generar}: contraseña uniforme en $S_n$}\label{alg:generar}
+\begin{algorithmic}[1]
+\Require $n$, clases, $K$
+\Ensure $w \in S_n$ elegida con probabilidad $1/N$
+\If{$|K| > n$} \textbf{error}: configuración imposible \Comment{$N = 0$}
+\EndIf
+\State $i \gets 0$
+\Loop
+  \State $i \gets i + 1$
+  \State $w \gets$ concatenación de $n$ caracteres $A[\textsc{ÍndiceUniforme}(q)]$ \Comment{$w$ uniforme en $A^{n}$}
+  \If{$w$ contiene un carácter de cada $C_j$, $j \in K$} \Return $(w, i)$
+  \EndIf
+\EndLoop
+\end{algorithmic}
+\end{algorithm}
+
+El Algoritmo~\ref{alg:generar} es uniforme en $S_n$: cada cadena de $A^{n}$ se produce con probabilidad $q^{-n}$, y condicionar al evento $w \in S_n$ deja la probabilidad $q^{-n} / (N q^{-n}) = 1/N$ para cada válida. No se insertan caracteres obligatorios en posiciones fijas porque eso haría que unas cadenas válidas salieran más que otras.
+
+\begin{algorithm}[H]
+\caption{\textsc{CadenaDesdeÍndice}: $\varphi_n^{-1}$ (Proposición~\ref{prop:biyeccion})}\label{alg:base}
+\begin{algorithmic}[1]
+\Require índice $k \in \Zn{q^{n}}$, alfabeto ordenado $A$, longitud $n$
+\Ensure la cadena $w \in A^{n}$ con $\varphi_n(w) = k$
+\State $w \gets$ cadena vacía
+\For{$i \gets 1$ \textbf{hasta} $n$}
+  \State $w \gets A[k \bmod q] \cdot w$ \Comment{residuo: cifra menos significativa}
+  \State $k \gets \lfloor k / q \rfloor$ \Comment{cociente: lo que falta por escribir}
+\EndFor
+\State \Return $w$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Complejidad}
+
+Sea $k = |K|$ la cantidad de clases obligatorias ($k \le 4$ en la aplicación), $q$ el tamaño del alfabeto, $n$ la longitud y $N$ el conteo válido. Conviene separar la cantidad de operaciones del tamaño de los números: los enteros de la suma tienen $O(n \log q)$ bits, así que cada operación aritmética cuesta más cuando $n$ crece. Python calcula $d^{n}$ con exponenciación por cuadrados, que usa $O(\log n)$ multiplicaciones.
+
+\begin{table}[H]
+\centering
+\caption{Complejidad temporal y espacial de los algoritmos}\label{tab:complejidad}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.1cm} X X@{}}
+\toprule
+\textbf{Algoritmo} & \textbf{Tiempo} & \textbf{Espacio y argumento} \\
+\midrule
+\textsc{Contar} & Recorre $2^{k}$ subconjuntos de hasta $k$ clases y calcula hasta $2^{k}$ potencias, con enteros de $O(n \log q)$ bits. No enumera las $N$ contraseñas. & $O(2^{k})$ entradas para la lista de términos y $O(n \log q)$ bits para el acumulador. Con $k \le 4$ son a lo sumo 16 términos. \\
+\textsc{ÍndiceUniforme} & $O(1)$ intentos \emph{en promedio}: el número de intentos es geométrico con éxito $c\,t/256 > 1/2$, así que la media es menor que 2. Es un promedio, no un máximo garantizado. & $O(1)$: un byte por intento. \\
+\textsc{Generar} & Se esperan $q^{n}/N$ cadenas candidatas ($N > 0$). Cada una se construye con $n$ llamadas a \textsc{ÍndiceUniforme} y se revisa con \codigo{es\_valida}, que recorre la cadena una vez por clase obligatoria; con clases fijas, $O(n)$ por candidata, y en total $O(n \cdot q^{n}/N)$ esperado. Con 94 símbolos, 4 clases y $n = 12$, $q^{n}/N \approx 1{,}43$. & $O(n)$ para la cadena candidata. \\
+\textsc{CadenaDesdeÍndice} & $n$ divisiones enteras de un número de hasta $O(n \log q)$ bits. Como cada carácter se antepone a la cadena, las copias suman $O(n^{2})$ caracteres. & $O(n)$ caracteres. \\
+Enumeración (solo en pruebas) & Recorre las $q^{n}$ cadenas: $O(n \cdot q^{n})$ caracteres, más el costo de anteponer de \textsc{CadenaDesdeÍndice}. Por eso solo se usa con alfabetos pequeños y $n \le 4$. & $O(n)$ por cadena; no se guardan todas a la vez. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Correspondencia formalismo–software}
+
+La Tabla~\ref{tab:correspondencia} amplía la tabla de correspondencia del anteproyecto con las funciones finales y la prueba que verifica cada elemento.
+
+\begin{table}[H]
+\centering
+\caption{Correspondencia entre el modelo, el código y las pruebas}\label{tab:correspondencia}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{4.4cm} X@{}}
+\toprule
+\textbf{Elemento formal} & \textbf{Función en \codigo{nucleo.py}} & \textbf{Prueba automatizada} \\
+\midrule
+Def.~\ref{def:alfabeto}: clases disjuntas & \codigo{CLASES}, \codigo{validar} & \codigo{test\_entradas\_invalidas} \\
+Def.~\ref{def:validas}: pertenencia a $S_n$ & \codigo{es\_valida} & \codigo{test\_es\_valida\_rechaza\_cadenas\_incorrectas} \\
+Prop.~\ref{prop:ie} & \codigo{terminos\_inclusion\_exclusion}, \codigo{contar\_contrasenas} & \codigo{test\_ejemplo\_minimo\_72\_con\_clases\_pequenas}, \codigo{test\_conteo\_coincide\_con\_enumeracion\_exhaustiva} \\
+Cor.~\ref{cor:palomar} & la suma da 0 si $k > n$ & \codigo{test\_mas\_obligatorias\_que\_posiciones\_da\_cero} \\
+Def.~\ref{def:entropia} & \codigo{entropia\_bits}, \codigo{clasificar\_entropia} & \codigo{test\_tiempos\_y\_entropia} \\
+Prop.~\ref{prop:esperanza} & \codigo{tiempos\_ataque} & \codigo{test\_media\_de\_posiciones\_es\_n\_mas\_1\_sobre\_2} \\
+Prop.~\ref{prop:sesgo} (U5) & \codigo{division\_euclidiana}, \codigo{contar\_preimagenes}, \codigo{indice\_uniforme} & \codigo{test\_division\_y\_preimagenes\_256\_entre\_94}, \codigo{test\_indice\_uniforme\_nunca\_usa\_bytes\_rechazados} \\
+Uniformidad empírica & \codigo{analizar\_sesgo}, \codigo{chi\_cuadrado} & \codigo{test\_chi\_cuadrado}, \codigo{test\_analisis\_de\_sesgo\_detecta\_el\_sesgo} \\
+Prop.~\ref{prop:biyeccion} (inducción) & \codigo{cadena\_desde\_indice} & \codigo{test\_biyeccion\_base\_q} \\
+Generación uniforme en $S_n$ & \codigo{generar\_contrasena} & \codigo{test\_generar\_cumple\_las\_clases} \\
+\bottomrule
+\end{tabularx}
+\end{table}

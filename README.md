@@ -12,14 +12,11 @@ búsqueda exhaustiva. No realiza ataques reales.
 | Concepto | Fórmula | Código (`src/nucleo.py`) |
 |---|---|---|
 | Principio del producto | N = qⁿ | `contar_contrasenas` |
-| **Proposición 1** – Inclusión-exclusión | N = Σ_{J⊆K} (−1)^{\|J\|} (q − Σ_{j∈J} c_j)ⁿ | `suma_inclusion_exclusion` |
+| **Proposición 1** – Inclusión-exclusión | N = Σ_{J⊆K} (−1)^{\|J\|} (q − Σ_{j∈J} c_j)ⁿ | `terminos_inclusion_exclusion`, `contar_contrasenas` |
 | Entropía | H = log₂ N | `entropia_bits` |
 | **Proposición 2** – Intentos esperados | T_max = N/V, E[T] = (N+1)/(2V) | `tiempos_ataque` |
-| **Proposición 3** – Sesgo modular (Unidad 5) | m = c·t + r; \|f⁻¹(j)\| = c+1 si j<r, c si j≥r | `division_euclidiana`, `contar_preimagenes`, `limite_rechazo`, `indice_uniforme` |
-| **Proposición 4** – Biyección A^n ↔ Z_(q^n) (inducción sobre n) | k = Σ d_i·q^i, 0 ≤ k < q^n | `cadena_desde_indice`, `enumerar_cadenas` |
-| Inclusión-exclusión paso a paso | un término por cada J ⊆ K | `desglose_inclusion_exclusion` |
-| Escala logarítmica | log₁₀ T = log₁₀ N − log₁₀ r | `escala_logaritmica`, `curva_entropia` |
-| Simulación del rechazo (Unidad 5) | b < ⌊256/t⌋·t ⇒ se acepta b mod t | `simular_rechazo`, `distribucion_residuos` |
+| **Proposición 3** – Sesgo modular (Unidad 5) | 256 = c·t + r; \|f⁻¹(j)\| = c+1 si j<r, c si j≥r | `division_euclidiana`, `contar_preimagenes`, `indice_uniforme` |
+| **Proposición 4** – Biyección A^n ↔ Z_(q^n) | k = Σ d_i·q^i, 0 ≤ k < q^n | `cadena_desde_indice` |
 
 Las demostraciones completas están en [`docs/modelo/demostraciones.md`](docs/modelo/demostraciones.md).
 
@@ -27,42 +24,36 @@ Modelo: clases disjuntas (minúsculas 26, mayúsculas 26, dígitos 10, símbolos
 repetición permitida y generación uniforme por rechazo con `secrets`.
 
 **Ejemplo mínimo** (primer caso automatizado): A = {a, b, 0, 1, !}, n = 3, obligatorias {a,b} y {0,1}:
-5³ − 3³ − 3³ + 1³ = **72**; H ≈ 6,17 bits; con V = 1000: T_max = 0,072 s, E[T] = 0,0365 s.
+5³ − 3³ − 3³ + 1³ = **72**.
 
-> **Unidad 5:** `elegir_caracter` usa `indice_uniforme`, que toma bytes de `secrets` y rechaza
-> los valores b ≥ c·t. Pruebas en `tests/test_unidad5.py` y `tests/test_visualizaciones.py`.
+## La aplicación (cinco pestañas)
 
-## Módulos de la aplicación
+Panel fijo **escenario**: longitud, cada clase como no / permitida / obligatoria y perfil de atacante.
+Los resultados se recalculan solos al cambiar cualquier dato.
 
-| Pestaña | Qué muestra |
-|---|---|
-| 01 Generador | Contraseña uniforme, botón copiar, medidor de entropía y botón «ejemplo de 72» |
-| 02 Calculadora | Tiempo esperado (N+1)/(2r) como cifra principal; q, qⁿ, N, H, tiempo máximo N/r, perfiles de atacante; se actualiza al cambiar cualquier dato |
-| 03 Inclusión-exclusión | Fórmula, tabla de cada J ⊆ K con su signo, animación paso a paso y enumeración de cadenas válidas/descartadas |
-| 04 Comparador | Tabla A vs B, barras de entropía, espacio de búsqueda y tiempos en escala logarítmica, curva H(n) |
-| 05 Sesgo modular (U5) | 256 = c·t + r, preimágenes, simulación en cámara lenta byte por byte e histogramas con chi-cuadrado |
-| 06 Historial | Experimentos guardados en PostgreSQL (sin contraseñas); funciona aunque la base esté apagada |
+1. **Generador:** contraseña, entropía H y cadenas probadas.
+2. **Calculadora:** q, qⁿ, N, H y tiempo esperado (N+1)/(2r).
+3. **Inclusión-exclusión:** la suma completa y una fila por término.
+4. **Sesgo modular (Unidad 5):** 256 = c·t + r, preimágenes, límite de rechazo, histogramas y chi-cuadrado con 100 000 bytes.
+5. **Historial:** escenarios guardados en PostgreSQL (nunca contraseñas).
+
+Tiene tema claro y oscuro (lo único que guarda el navegador es esa preferencia).
 
 ## Estructura
 
 ```text
 src/
-  nucleo.py          Núcleo matemático propio (sin FastAPI ni base de datos)
-  main.py            API FastAPI: solo recibe datos y llama al núcleo
-  database.py        Historial en PostgreSQL (SQL parametrizado, sin ORM)
-  frontend/          index.html, estilos.css, script.js (sin frameworks) y fuentes/ (IBM Plex Mono, licencia OFL)
+  nucleo.py        Núcleo matemático (sin FastAPI ni base de datos)
+  main.py          API FastAPI: recibe datos y llama al núcleo
+  database.py      Historial en PostgreSQL (SQL parametrizado)
+  frontend/        index.html, estilos.css, script.js, fuentes/ (sin frameworks)
 tests/
-  test_nucleo.py     Núcleo: ejemplo de 72 primero, una prueba por proposición
-  test_unidad5.py    División euclidiana y sesgo modular
-  test_web_api.py    Integración de la API y del historial
-  test_visualizaciones.py      Desglose, biyección en base q, curva, simulación U5
-  test_api_visualizaciones.py  Endpoints nuevos (clases personalizadas, enumerar, U5)
-database/tablas.sql  Tabla única "experimentos" (nunca guarda contraseñas)
-scripts/             Medición de rendimiento real y prueba chi-cuadrado
-docs/                Modelo formal y demostraciones (/docs/modelo), evidencias,
-                     documentos de referencia y /docs/final (PDF final)
-docs-site/           Manual de instalación y uso (Docusaurus)
-demo.py              Demostración por consola
+  test_nucleo.py   Una o más pruebas por proposición y casos de borde
+  test_web_api.py  API e historial
+database/tablas.sql  Tabla "historial" (nunca guarda contraseñas)
+scripts/         Prueba chi-cuadrado y medición de rendimiento
+docs/            Modelo formal, demostraciones, evidencias y /docs/final (PDF final)
+docs-site/       Manual de instalación y uso (Docusaurus)
 ```
 
 ## Instalación
@@ -106,37 +97,26 @@ DATABASE_URL=postgresql://md_app:elija_una_contrasena@localhost:5432/md_contrase
 python -m uvicorn src.main:app --reload
 ```
 
-Abrir http://localhost:8000. Demostración por consola: `python demo.py`.
+Abrir http://localhost:8000.
 
 | Método | Ruta | Función |
 |---|---|---|
 | GET | `/` | Aplicación web |
 | POST | `/api/calcular` | Analizar un escenario |
 | POST | `/api/generar` | Generar una contraseña (no se guarda) |
-| POST | `/api/comparar` | Comparar dos escenarios |
-| POST | `/api/curva-entropia` | Puntos (n, H) de dos escenarios |
-| POST | `/api/inclusion-exclusion` | Desglose de la suma por cada J ⊆ K |
-| POST | `/api/enumerar` | Todas las cadenas de Aⁿ (hasta 1000) con su validez |
-| GET | `/api/perfiles` | Velocidades de los perfiles de atacante |
-| GET | `/api/referencias-tiempo` | Marcas de la escala logarítmica de tiempos |
-| GET | `/api/sesgo-modular?tamano=94` | Datos de la visualización de la Unidad 5 |
-| GET | `/api/simular-rechazo?tamano=94&cantidad=30` | Simulación byte por byte |
-| GET | `/api/distribucion-residuos?tamano=94&cantidad=100000` | Histogramas con y sin rechazo |
-| GET / POST | `/api/historial` | Consultar / guardar experimentos |
-| DELETE | `/api/historial/{id}` | Eliminar un experimento |
+| GET | `/api/sesgo?t=94` | División euclidiana y chi-cuadrado (Unidad 5) |
+| GET / POST | `/api/historial` | Consultar / guardar escenarios |
 
-Los conteos y tiempos grandes se envían como **cadenas JSON** para que JavaScript no pierda precisión.
-Todos los escenarios aceptan clases escritas a mano con `"clases_personalizadas": ["ab", "01", "!"]`
-(se llaman C1, C2, C3).
+N se envía como **texto JSON** para que JavaScript no pierda precisión.
 
 ## Pruebas (un solo comando)
 
 ```bash
-python -m pytest tests -v --cov=src.nucleo --cov-branch --cov-report=term-missing
+python -m pytest tests -v --cov=src --cov-branch --cov-report=term-missing
 ```
 
-Resultado esperado: **118 passed, 2 skipped** sin PostgreSQL y **120 passed** con PostgreSQL
-configurado en `.env`. Cobertura de `src/nucleo.py`: **100 %** (líneas y ramas).
+Resultado esperado: **32 passed, 2 skipped** sin PostgreSQL y **34 passed** con PostgreSQL
+configurado en `.env`. Cobertura de `src/nucleo.py`: **100 %** (líneas y ramas); de todo `src/`, 100 % con PostgreSQL.
 Las pruebas del historial usan PostgreSQL si `DATABASE_URL` responde; si no, se omiten.
 Resultados obtenidos: ver `docs/evidencias/`.
 

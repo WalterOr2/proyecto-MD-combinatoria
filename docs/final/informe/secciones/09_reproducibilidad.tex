@@ -1,0 +1,24 @@
+% =====================================================================
+%  9. Artículo técnico, reproducibilidad y formato
+% =====================================================================
+\section{Artículo técnico, reproducibilidad y formato}
+
+\textbf{Artículo técnico.} El artículo completo en plantilla IEEE se incluye a continuación, al final de esta sección, con su propia maquetación (cuatro páginas). Resume el problema, el modelo, las cuatro proposiciones y los resultados de este informe, con las mismas cifras. Sus fuentes \LaTeX{} y el PDF independiente (\codigo{MD1\_G04\_ARTICULO\_IEEE.pdf}) también están en \codigo{docs/final/} del repositorio.
+
+\textbf{Reproducibilidad.} El código fuente, las pruebas y las evidencias están en el repositorio \repo. El archivo \codigo{README.md} cumple la función de LEEME: describe el propósito, la base matemática, la instalación, la ejecución y el comando único de pruebas, y lista a los contribuidores con su rol. Los pasos completos de instalación en Windows están en el Anexo~\ref{anx:instalacion}. El primer caso que ejecuta el comando de pruebas es el ejemplo mínimo de 72 contraseñas. Para reproducir los resultados de este informe:
+
+\begin{lstlisting}[language=bash,numbers=none,caption={Comandos para reproducir los resultados},label={lst:reproducir}]
+python -m pytest tests -v --cov=src --cov-branch --cov-report=term-missing
+python scripts/prueba_chi_cuadrado.py
+python scripts/medir_rendimiento.py
+\end{lstlisting}
+
+La verificación de los casos de referencia, la salida de la prueba chi-cuadrado y la tabla de rendimiento se reproducen en el Anexo~\ref{anx:evidencias}. Las salidas obtenidas (pruebas con y sin PostgreSQL, captura del reporte de cobertura, chi-cuadrado y rendimiento, con la fecha y el equipo usado) se conservan en \codigo{docs/evidencias/}. El valor de $X^{2}$ del generador cambia en cada ejecución porque es aleatorio, y los tiempos de rendimiento dependen del equipo; los conteos, las entropías y las demás cifras matemáticas deben coincidir exactamente.
+
+\textbf{Entrega.} Este informe se entrega el \fechaentrega{} como un único PDF con el nombre \codigo{MD1\_G04\_LINEA\textit{NN}\_INFORMEFINAL.pdf}, donde \textit{NN} es el número de línea temática (\numerolinea).
+
+\textbf{Formato.} El informe se compuso en \LaTeX{} (pdfLaTeX) con una fuente Times de 12 puntos (TeX Gyre Termes, del paquete \codigo{newtxtext}, con las mismas medidas que Times New Roman), interlineado 1,5, texto justificado, papel A4 y márgenes de 2,5~cm (superior, inferior y derecho) y 3~cm (izquierdo). Las ecuaciones usan el editor matemático de \LaTeX{}, y las tablas, figuras, algoritmos y fragmentos de código están numerados y citados en el texto. El PDF y sus fuentes se depositan en \codigo{docs/final/} del repositorio.
+
+\clearpage
+\phantomsection\label{sec:articulo}
+\includepdf[pages=-,pagecommand={\thispagestyle{empty}}]{articulo/MD1_G04_ARTICULO_IEEE.pdf}

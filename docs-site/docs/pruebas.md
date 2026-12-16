@@ -7,36 +7,25 @@ sidebar_position: 5
 ## Comando único
 
 ```powershell
-python -m pytest tests -v --cov=src.nucleo --cov-branch --cov-report=term-missing
+python -m pytest tests -v --cov=src --cov-branch --cov-report=term-missing
 ```
 
-Resultado esperado: **118 passed, 2 skipped** sin PostgreSQL y **120 passed** con PostgreSQL configurado.
+Resultado esperado: **32 passed, 2 skipped** sin PostgreSQL y **34 passed** con PostgreSQL configurado.
 Cobertura de `src/nucleo.py`: **100 %** de líneas y ramas.
-
-## Organización
 
 | Archivo | Contenido |
 |---|---|
-| `tests/test_nucleo.py` | Ejemplo de 72 primero, Proposiciones 1 y 2, casos de borde, entropía y tiempos |
-| `tests/test_unidad5.py` | Proposición 3: los 256 bytes enumerados contra el teorema, límites 188/248/234 |
-| `tests/test_visualizaciones.py` | Desglose de inclusión-exclusión, Proposición 4 (biyección en base *q*), curva, simulación |
-| `tests/test_web_api.py` | Endpoints originales e historial con PostgreSQL real |
-| `tests/test_api_visualizaciones.py` | Endpoints nuevos: clases personalizadas, enumeración, Unidad 5 |
+| `tests/test_nucleo.py` | Ejemplo de 72, una o más pruebas por proposición y casos de borde (25 pruebas) |
+| `tests/test_web_api.py` | API, errores comprensibles e historial con PostgreSQL (9 pruebas) |
 
-Los valores esperados se calculan a mano o recorriendo los casos de forma independiente
-(por ejemplo, filtrando las 125 cadenas de *A*³), sin reutilizar la función probada.
+Los valores esperados se calculan a mano o de forma independiente (por ejemplo, recorriendo todas
+las cadenas de *A*ⁿ con la biyección en base *q*).
 
 ## Verificaciones adicionales
 
 ```powershell
 python scripts/prueba_chi_cuadrado.py
-```
-
-Con 10⁶ muestras: el núcleo **no** rechaza la uniformidad; `b mod 94` sin rechazo **sí** la rechaza.
-
-```powershell
 python scripts/medir_rendimiento.py
 ```
 
-Mide el tiempo real de ejecución de `contar_contrasenas`, `analizar_escenario` y `generar_contrasena`
-hasta *n* = 1000.
+Con 10⁶ muestras el núcleo **no** rechaza la uniformidad; `b mod 94` sin rechazo **sí** la rechaza.

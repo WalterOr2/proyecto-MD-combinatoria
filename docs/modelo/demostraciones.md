@@ -28,9 +28,8 @@ N = \|S_n\| = Σ_{J ⊆ K} (−1)^{\|J\|} (q − Σ_{j∈J} c_j)ⁿ.
 **Corolario 1.1.** Si K = ∅, solo queda J = ∅ y N = qⁿ (principio del producto).
 
 **Corolario 1.2.** Si \|K\| > n, entonces N = 0. Una cadena de n posiciones contiene a lo sumo n caracteres
-distintos y, como las clases son disjuntas, toca a lo sumo n clases (principio del palomar). Por eso
-`contar_contrasenas` devuelve 0 directamente; la prueba `test_proposicion_1_suma_completa_da_cero_sin_atajo`
-comprueba que la suma completa también da 0.
+distintos y, como las clases son disjuntas, toca a lo sumo n clases (principio del palomar). La suma completa
+de `contar_contrasenas` da 0 en ese caso (`test_mas_obligatorias_que_posiciones_da_cero`).
 
 **Ejemplo mínimo.** A = {a, b, 0, 1, !}, C₁ = {a, b}, C₂ = {0, 1}, C₃ = {!}, K = {1, 2}, n = 3:
 
@@ -119,6 +118,6 @@ Por el principio de inducción, φ_n es biyectiva para todo n ≥ 1. ∎
 
 1. \|Aⁿ\| = qⁿ (otra prueba del principio del producto).
 2. `cadena_desde_indice(k, alfabeto, n)` implementa φ_n⁻¹ con divisiones sucesivas entre q (residuo = cifra,
-   cociente = lo que falta). `enumerar_cadenas` recorre k = 0, …, qⁿ − 1 y obtiene cada cadena exactamente
+   cociente = lo que falta). La prueba `test_conteo_coincide_con_enumeracion_exhaustiva` recorre k = 0, …, qⁿ − 1 y obtiene cada cadena exactamente
    una vez, lo que da un conteo **independiente** de la inclusión-exclusión.
 3. Elegir una contraseña uniforme en Aⁿ equivale a elegir k uniforme en Z_(qⁿ).

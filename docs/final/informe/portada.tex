@@ -1,0 +1,63 @@
+% =====================================================================
+%  Portada (instructivo §4, Tabla 4)
+%  Para usar el logo: subir figuras/logo_espoch.png (se detecta solo).
+% =====================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+\setstretch{1.15}
+
+\IfFileExists{figuras/logo_espoch.png}{%
+  \includegraphics[height=2.8cm]{figuras/logo_espoch.png}\par\vspace{0.4cm}}{}
+
+{\Large\bfseries\color{azulinst} ESCUELA SUPERIOR POLITÉCNICA DE CHIMBORAZO\par}
+\vspace{0.15cm}
+{\large FACULTAD DE INFORMÁTICA Y ELECTRÓNICA\par}
+{\large CARRERA DE SOFTWARE\par}
+\vspace{0.15cm}
+{\normalsize Matemática Discreta I · PAO 3\par}
+
+\vspace{0.4cm}
+{\color{azulinst}\rule{\linewidth}{1.2pt}}\par
+\vspace{0.35cm}
+{\normalsize\scshape Informe técnico final — Proyecto integrador\par}
+\vspace{0.25cm}
+{\LARGE\bfseries Generador de contraseñas y\\[2pt] calculadora de fuerza bruta\par}
+\vspace{0.25cm}
+{\normalsize Conteo por inclusión-exclusión, entropía y generación uniforme\\ con división euclidiana (Unidad 5)\par}
+\vspace{0.3cm}
+{\color{azulinst}\rule{\linewidth}{1.2pt}}\par
+
+\vspace{0.5cm}
+\begin{tabular}{@{}ll@{}}
+\textbf{Línea temática:} & Proyecto Integrador de Saberes / Producto de Caso \\
+\textbf{N.º de línea:} & \numerolinea \\
+\textbf{Grupo:} & 4 \\
+\end{tabular}
+
+\vspace{0.5cm}
+{\footnotesize
+\renewcommand{\arraystretch}{1.2}\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.1cm} c >{\raggedright\arraybackslash}p{3.9cm} l@{}}
+\toprule
+\textbf{Integrante} & \textbf{Código} & \textbf{Rol} & \textbf{Correo institucional} \\
+\midrule
+Carlos Daniel Villamar Zaldumbide & 7720 & Líder / Product Owner & daniel.villamar@espoch.edu.ec \\
+Walter Sebastián Orozco Villarroel & 7706 & Documentador / DevOps & walter.orozco@espoch.edu.ec \\
+Gabriel Andrés Delgado Basantes & 7728 & Matemático / Modelador formal & gabriel.delgado@espoch.edu.ec \\
+José David Gómez Yumibanda & 7782 & Desarrollador de algoritmos & josed.gomez@espoch.edu.ec \\
+Edison Sebastián Averos Zambrano & 7688 & Desarrollador Full Stack & sebastian.averos@espoch.edu.ec \\
+Anthony Fernando Coello Astudillo & 7690 & QA Engineer / Verificador & anthonyf.coello@espoch.edu.ec \\
+\bottomrule
+\end{tabular}}
+
+\vspace{0.6cm}
+\begin{tabular}{@{}ll@{}}
+\textbf{Docente:} & Lcda. Miriam Ávila, Mg. \\
+\textbf{Período académico:} & Septiembre 2026 – Febrero 2027 \\
+\textbf{Repositorio:} & \repo \\
+\end{tabular}
+
+\vfill
+{\normalsize Riobamba, Ecuador — \fechaentrega \par}
+\end{titlepage}

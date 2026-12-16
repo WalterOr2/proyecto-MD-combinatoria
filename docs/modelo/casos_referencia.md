@@ -7,13 +7,12 @@ salida del programa. Tolerancia en bits: 10⁻⁹ salvo que se indique.
 
 | Caso | Cálculo a mano | Programa | Prueba |
 |---|---|---|---|
-| A = {a,b,0,1,!}, n = 3, K = {C1, C2} | 5³ − 3³ − 3³ + 1³ = 72 | 72 | `test_01_ejemplo_minimo_anteproyecto_72` |
-| Entropía de 72 | log₂ 72 = 6,169925 bits | 6,1699 | ídem |
-| r = 1000 | T_max = 0,072 s; E[T] = 73/2000 = 0,0365 s | 7,2·10⁻² y 3,65·10⁻² | `test_01_calcular_ejemplo_72` |
-| Descartadas | 125 − 72 = 53 | 53 | `test_enumeracion_del_ejemplo_72` |
-| 4 caracteres, n = 3, sin obligatorias | 4³ = 64 | 64 | `test_producto_sin_obligatorias` |
-| 4 clases de 1 carácter, n = 4, todas obligatorias | 4! = 24 | 24 | `test_cuatro_clases_en_cuatro_posiciones` |
-| 4 clases obligatorias, n = 3 | 0 (palomar) | 0 | `test_cuatro_clases_en_tres_posiciones` |
+| A = {a,b,0,1,!}, n = 3, K = {C1, C2} | 5³ − 3³ − 3³ + 1³ = 72 | 72 | `test_ejemplo_minimo_72_con_clases_pequenas` |
+| Entropía de 72 | log₂ 72 = 6,169925 bits | 6,1699 | `test_tiempos_y_entropia` |
+| r = 1000 | T_max = 0,072 s; E[T] = 73/2000 = 0,0365 s | 7,2·10⁻² y 3,65·10⁻² | cálculo a mano |
+| Descartadas | 125 − 72 = 53 | 53 | `test_conteo_coincide_con_enumeracion_exhaustiva` |
+| 4 caracteres, n = 3, sin obligatorias | 4³ = 64 | 64 | `test_sin_obligatorias_es_q_a_la_n` |
+| 4 clases obligatorias, n = 3 | 0 (palomar) | 0 | `test_mas_obligatorias_que_posiciones_da_cero` |
 
 ## 2. Casos del fundamento matemático (sección 11)
 

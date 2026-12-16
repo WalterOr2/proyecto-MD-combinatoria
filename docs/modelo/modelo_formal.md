@@ -11,10 +11,10 @@ letras; la tabla evita confusiones durante la defensa.
 | Concepto | Proyecto (código e informe) | Fundamento matemático | En `src/nucleo.py` |
 |---|---|---|---|
 | Alfabeto | A | Σ | `alfabeto` |
-| Tamaño del alfabeto | q = \|A\| | N | `len(alfabeto)`, `tamano_alfabeto` |
+| Tamaño del alfabeto | q = \|A\| | N | `len(alfabeto)`, `q` |
 | Longitud | n | L | `longitud` |
-| Clases de caracteres | C₁, …, C_m (disjuntas) | n₁, …, n_m (tamaños) | `clases` (diccionario) |
-| Tamaño de la clase i | c_i = \|C_i\| | n_i | `len(clases[nombre])` |
+| Clases de caracteres | C₁, …, C_m (disjuntas) | n₁, …, n_m (tamaños) | `CLASES` y `nombres` |
+| Tamaño de la clase i | c_i = \|C_i\| | n_i | `len(CLASES[nombre])` |
 | Índices de clases obligatorias | K ⊆ {1, …, m} | — | `obligatorias` |
 | Contraseñas válidas | S_n, N = \|S_n\| | \|S_validas\| | `contar_contrasenas` |
 | Entropía | H = log₂ N | H | `entropia_bits` |
@@ -63,10 +63,10 @@ f⁻¹(j) = { b : f(b) = j }.
 
 | N.º | Enunciado | Técnica | Código | Prueba automatizada |
 |---|---|---|---|---|
-| P1 | N = Σ_{J⊆K} (−1)^{\|J\|} (q − Σ_{j∈J} c_j)ⁿ | Inclusión-exclusión | `suma_inclusion_exclusion`, `desglose_inclusion_exclusion` | `test_proposicion_1_*`, `test_01_desglose_del_ejemplo_72` |
-| P2 | E[R] = (N + 1)/2 | Suma de Gauss | `tiempos_ataque` | `test_proposicion_2_*` |
-| P3 | \|f⁻¹(j)\| = c + 1 si j < r; c si j ≥ r. Con rechazo de b ≥ c·t, todas tienen c | División euclidiana (U5) | `contar_preimagenes`, `limite_rechazo`, `indice_uniforme` | `test_proposicion_3_*` |
-| P4 | φ es una biyección entre Aⁿ y Z_(qⁿ) | Inducción sobre n (U5) | `cadena_desde_indice`, `enumerar_cadenas` | `test_proposicion_4_*` |
+| P1 | N = Σ_{J⊆K} (−1)^{\|J\|} (q − Σ_{j∈J} c_j)ⁿ | Inclusión-exclusión | `terminos_inclusion_exclusion`, `contar_contrasenas` | `test_conteo_coincide_con_enumeracion_exhaustiva`, `test_ejemplo_minimo_72_con_clases_pequenas` |
+| P2 | E[R] = (N + 1)/2 | Suma de Gauss | `tiempos_ataque` | `test_media_de_posiciones_es_n_mas_1_sobre_2` |
+| P3 | \|f⁻¹(j)\| = c + 1 si j < r; c si j ≥ r. Con rechazo de b ≥ c·t, todas tienen c | División euclidiana (U5) | `contar_preimagenes`, `indice_uniforme` | `test_division_y_preimagenes_256_entre_94`, `test_indice_uniforme_nunca_usa_bytes_rechazados` |
+| P4 | φ es una biyección entre Aⁿ y Z_(qⁿ) | Inducción sobre n (U5) | `cadena_desde_indice` | `test_biyeccion_base_q` |
 
 ## 4. Supuestos y límites del modelo
 

@@ -1,0 +1,225 @@
+% =====================================================================
+%  2. Marco matemático discreto
+% =====================================================================
+\section{Marco matemático discreto}\label{sec:marco}
+
+Esta sección fija la notación, enuncia las propiedades que el sistema usa con su fuente, demuestra por completo cuatro proposiciones y revisa trabajos relacionados. La Tabla~\ref{tab:notacion} resume la notación, que es la misma del anteproyecto y del código.
+
+\begin{table}[H]
+\centering
+\caption{Notación del modelo y su nombre en el código}\label{tab:notacion}
+\small
+\begin{tabularx}{\linewidth}{@{}l X l@{}}
+\toprule
+\textbf{Símbolo} & \textbf{Significado} & \textbf{En \codigo{src/nucleo.py}} \\
+\midrule
+$A$ & Alfabeto, unión de las clases seleccionadas & \codigo{alfabeto} \\
+$q = |A|$ & Tamaño del alfabeto & \codigo{len(alfabeto)} \\
+$n$ & Longitud de la contraseña, $1 \le n \le 1000$ & \codigo{longitud} \\
+$C_1,\dots,C_m$ & Clases de caracteres, disjuntas dos a dos & \codigo{clases} (diccionario) \\
+$c_i = |C_i|$ & Tamaño de la clase $i$ & \codigo{len(clases[nombre])} \\
+$K$ & Índices de las clases obligatorias & \codigo{obligatorias} \\
+$S_n$, $N = |S_n|$ & Contraseñas válidas y su cantidad & \codigo{contar\_contrasenas} \\
+$H$ & Entropía de la generación, en bits & \codigo{entropia\_bits} \\
+$r$ & Velocidad del atacante (intentos por segundo) & \codigo{velocidad} \\
+$m$ & Valores posibles de la fuente aleatoria ($m = 256$ para un byte) & \codigo{m} \\
+$t$ & Tamaño del alfabeto en la Unidad~5 & \codigo{t} \\
+$m = c\,t + \rho$ & Cociente y residuo de la división euclidiana & \codigo{division\_euclidiana} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{observacion}
+En la Unidad~5 el residuo de la división euclidiana se escribe $\rho$ para no confundirlo con la velocidad $r$. En el código la velocidad siempre se llama \codigo{velocidad}.
+\end{observacion}
+
+\subsection{Definiciones formales}
+
+\begin{definicion}[Alfabeto y clases]\label{def:alfabeto}
+Sean $C_1, \dots, C_m$ conjuntos finitos, no vacíos y disjuntos dos a dos ($C_i \cap C_j = \varnothing$ si $i \neq j$). El alfabeto es $A = C_1 \cup \dots \cup C_m$ y, por el principio de la suma, $q = |A| = c_1 + \dots + c_m$.
+\end{definicion}
+
+\begin{definicion}[Cadenas]\label{def:cadenas}
+Para $n \ge 1$, $A^{n}$ es el conjunto de $n$-tuplas $(x_1, \dots, x_n)$ con $x_i \in A$. Se permite repetición y el orden importa; por el principio del producto, $|A^{n}| = q^{n}$.
+\end{definicion}
+
+\begin{definicion}[Contraseñas válidas]\label{def:validas}
+Dado $K \subseteq \{1, \dots, m\}$, el conjunto de contraseñas válidas es
+\begin{equation}\label{eq:sn}
+S_n = \bigl\{ (x_1, \dots, x_n) \in A^{n} : \forall i \in K,\ \exists\, j \in \{1, \dots, n\},\ x_j \in C_i \bigr\}.
+\end{equation}
+\end{definicion}
+
+\begin{definicion}[Eventos de omisión]\label{def:omision}
+Para $i \in K$, $E_i = \{ x \in A^{n} : x_j \notin C_i \text{ para todo } j \}$ es el conjunto de cadenas que omiten la clase $C_i$. Por las leyes de De Morgan, $S_n = A^{n} \setminus \bigcup_{i \in K} E_i$.
+\end{definicion}
+
+\begin{definicion}[Entropía de la generación]\label{def:entropia}
+Si cada elemento de $S_n$ se elige con probabilidad $1/N$, la entropía de Shannon del proceso \parencite{shannon1948} es
+\begin{equation}\label{eq:entropia}
+H = -\sum_{w \in S_n} P(w) \log_2 P(w) = -\sum_{w \in S_n} \frac{1}{N} \log_2 \frac{1}{N} = \log_2 N.
+\end{equation}
+La entropía es una propiedad del proceso de generación, no de una cadena concreta. Si $N = 0$ no existe distribución uniforme y $H$ no está definida. Cuando la distribución no es uniforme se usa también la \emph{min-entropía} $H_{\infty} = -\log_2 \max_{w} P(w)$, que mide la probabilidad del resultado más fácil de adivinar; para una distribución uniforme ambas coinciden.
+\end{definicion}
+
+\begin{definicion}[Búsqueda exhaustiva]\label{def:busqueda}
+Un atacante prueba los $N$ candidatos sin repetir y en un orden uniforme. $R$ es la posición de la contraseña correcta en ese orden. Con velocidad $r > 0$, se definen $T_{\max} = N/r$ y $E[T] = E[R]/r$.
+\end{definicion}
+
+\begin{definicion}[Congruencia y $\Zn{k}$]\label{def:congruencia}
+Para $k \ge 1$, $a \equiv b \pmod{k}$ si $k \mid (a - b)$. Es una relación de equivalencia en $\mathbb{Z}$, y $\Zn{k} = \{0, 1, \dots, k-1\}$ es un sistema completo de representantes de sus clases. La función $b \mapsto b \modop k$ asigna a cada entero su representante.
+\end{definicion}
+
+\begin{definicion}[Preimágenes del módulo]\label{def:preimagen}
+Para $f\colon \{0, \dots, m-1\} \to \Zn{t}$, $f(b) = b \modop t$, la preimagen de $j \in \Zn{t}$ es $f^{-1}(j) = \{ b : f(b) = j \}$.
+\end{definicion}
+
+\begin{definicion}[Representación en base $q$]\label{def:base}
+Sea $A = \{a_0, \dots, a_{q-1}\}$ con un orden fijo. Para $n \ge 1$ se define $\varphi_n\colon A^{n} \to \Zn{q^{n}}$ por
+\begin{equation}\label{eq:phi}
+\varphi_n\bigl(a_{d_{n-1}} a_{d_{n-2}} \cdots a_{d_0}\bigr) = \sum_{i=0}^{n-1} d_i\, q^{i}.
+\end{equation}
+\end{definicion}
+
+\subsection{Propiedades invocadas y su fuente}
+
+Las demostraciones se apoyan en resultados clásicos: los principios de la suma y del palomar, la división euclidiana, la congruencia módulo $k$ y la linealidad de la esperanza \parencite[caps.~4, 6 y 7]{rosen2019}; el principio del producto, la inducción matemática y la suma de Gauss $\sum_{k=1}^{N} k = N(N+1)/2$ \parencite[caps.~5 y 9]{epp2020}; el principio de inclusión-exclusión \parencite[cap.~8]{grimaldi2004}, y la entropía $H = -\sum p_i \log_2 p_i$, máxima con distribución uniforme \parencite{shannon1948}.
+
+\subsection{Proposiciones demostradas}\label{sec:proposiciones}
+
+\begin{proposicion}[Conteo por inclusión-exclusión]\label{prop:ie}
+Sean $C_1, \dots, C_m$ clases disjuntas, $A$ su unión, $q = |A|$, $n \ge 1$ y $K$ el conjunto de índices de las clases obligatorias. Entonces
+\begin{equation}\label{eq:ie}
+N = |S_n| = \sum_{J \subseteq K} (-1)^{|J|} \Bigl(q - \sum_{j \in J} c_j\Bigr)^{n}.
+\end{equation}
+\end{proposicion}
+
+\begin{proof}
+\begin{enumerate}[label=(\roman*)]
+  \item Por la Definición~\ref{def:omision}, $S_n = A^{n} \setminus \bigcup_{i \in K} E_i$, de modo que $N = q^{n} - \bigl|\bigcup_{i \in K} E_i\bigr|$.
+  \item Por el principio de inclusión-exclusión para conjuntos finitos,
+  \[ \Bigl|\bigcup_{i \in K} E_i\Bigr| = \sum_{\varnothing \neq J \subseteq K} (-1)^{|J|+1} \Bigl|\bigcap_{j \in J} E_j\Bigr|. \]
+  \item \emph{Cálculo de la intersección.} Una cadena pertenece a $\bigcap_{j \in J} E_j$ si y solo si ninguna de sus posiciones contiene un carácter de $\bigcup_{j \in J} C_j$. Como las clases son disjuntas, $\bigl|\bigcup_{j \in J} C_j\bigr| = \sum_{j \in J} c_j$ (principio de la suma), y en cada posición quedan $q - \sum_{j \in J} c_j$ caracteres disponibles. Las $n$ posiciones se eligen de forma independiente, así que por el principio del producto
+  $\bigl|\bigcap_{j \in J} E_j\bigr| = \bigl(q - \sum_{j \in J} c_j\bigr)^{n}$.
+  \item Para $J = \varnothing$ la intersección vacía se interpreta como $A^{n}$, con $|A^{n}| = q^{n} = (q - 0)^{n}$ y signo $(-1)^{0} = +1$.
+  \item Sustituyendo (iii) y (iv) en (i) y (ii):
+  \[
+  N = q^{n} - \sum_{\varnothing \neq J \subseteq K} (-1)^{|J|+1} \Bigl(q - \sum_{j \in J} c_j\Bigr)^{n} = \sum_{J \subseteq K} (-1)^{|J|} \Bigl(q - \sum_{j \in J} c_j\Bigr)^{n}. \qedhere
+  \]
+\end{enumerate}
+\end{proof}
+
+\begin{corolario}\label{cor:vacio}
+Si $K = \varnothing$, solo queda el término $J = \varnothing$ y $N = q^{n}$, que es el principio del producto.
+\end{corolario}
+
+\begin{corolario}\label{cor:palomar}
+Si $|K| > n$, entonces $N = 0$.
+\end{corolario}
+\begin{proof}
+Una cadena de $n$ posiciones contiene a lo sumo $n$ caracteres. Como las clases son disjuntas, cada carácter pertenece a una sola clase, así que la cadena toca a lo sumo $n$ clases distintas (principio del palomar). Si hay más de $n$ clases obligatorias, ninguna cadena las contiene todas y $S_n = \varnothing$.
+\end{proof}
+
+\begin{ejemplo}[Ejemplo mínimo del anteproyecto]\label{ej:72}
+Sean $A = \{a, b, 0, 1, !\}$, $C_1 = \{a, b\}$, $C_2 = \{0, 1\}$, $C_3 = \{!\}$, $K = \{1, 2\}$ y $n = 3$. La Tabla~\ref{tab:ej72} muestra los cuatro términos de~\eqref{eq:ie}.
+
+\begin{table}[H]
+\centering
+\caption{Desglose de la inclusión-exclusión para el ejemplo mínimo}\label{tab:ej72}
+\small
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$J$ & $|J|$ & Signo & $q - \sum_{j \in J} c_j$ & Término & Suma acumulada \\
+\midrule
+$\varnothing$ & 0 & $+$ & 5 & 125 & 125 \\
+$\{1\}$ & 1 & $-$ & 3 & 27 & 98 \\
+$\{2\}$ & 1 & $-$ & 3 & 27 & 71 \\
+$\{1, 2\}$ & 2 & $+$ & 1 & 1 & 72 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Por lo tanto $N = 5^{3} - 3^{3} - 3^{3} + 1^{3} = 72$. Las 53 cadenas restantes se descartan porque les falta una letra, un dígito o ambos. El carácter «!» es opcional.
+\end{ejemplo}
+
+\begin{proposicion}[Intentos esperados]\label{prop:esperanza}
+Si $N \ge 1$ candidatos equiprobables se prueban sin repetir y en orden uniforme, la posición $R$ del acierto cumple $E[R] = (N+1)/2$. En consecuencia,
+\begin{equation}\label{eq:tiempos}
+H = \log_2 N, \qquad T_{\max} = \frac{N}{r}, \qquad E[T] = \frac{N+1}{2r}.
+\end{equation}
+\end{proposicion}
+
+\begin{proof}
+\begin{enumerate}[label=(\roman*)]
+  \item Como el orden es uniforme, $P(R = k) = 1/N$ para $k = 1, \dots, N$.
+  \item Por definición de esperanza, $E[R] = \sum_{k=1}^{N} k \cdot \frac{1}{N} = \frac{1}{N} \sum_{k=1}^{N} k$.
+  \item Por la suma de Gauss, $\sum_{k=1}^{N} k = \frac{N(N+1)}{2}$. Se demuestra por inducción: para $N = 1$ ambos lados valen 1; si vale para $N$, entonces $\sum_{k=1}^{N+1} k = \frac{N(N+1)}{2} + (N+1) = \frac{(N+1)(N+2)}{2}$.
+  \item Sustituyendo, $E[R] = \frac{1}{N} \cdot \frac{N(N+1)}{2} = \frac{N+1}{2}$.
+  \item Con $r$ intentos por segundo, el intento $k$ termina a los $k/r$ segundos. Por linealidad de la esperanza, $E[T] = E[R]/r = (N+1)/(2r)$. El peor caso es $R = N$, de donde $T_{\max} = N/r$. \qedhere
+\end{enumerate}
+\end{proof}
+
+Para el ejemplo mínimo, $H = \log_2 72 \approx 6{,}17$ bits y, con $r = 1000$ intentos por segundo, $T_{\max} = 0{,}072$~s y $E[T] = 73/2000 = 0{,}0365$~s.
+
+\subsection{Integración de la Unidad 5: división euclidiana y sesgo modular}\label{sec:u5}
+
+Para que la entropía~\eqref{eq:entropia} sea real, el generador debe elegir cada carácter de un alfabeto de $t$ símbolos con probabilidad exactamente $1/t$. Se supone que la fuente aleatoria del sistema operativo entrega bytes uniformes en $\{0, \dots, 255\}$ e independientes entre sí; este es el supuesto de la Proposición~\ref{prop:sesgo} y de la generación. La forma ingenua de convertir un byte $b$ en un índice es calcular $b \modop t$. La Proposición~\ref{prop:sesgo} muestra que esto introduce un sesgo siempre que $t$ no divida a 256, y cómo eliminarlo con un muestreo por rechazo, técnica que \textcite{knuth1997} y \textcite{lemire2019} estudian para generar enteros uniformes en un intervalo.
+
+\begin{proposicion}[División euclidiana y sesgo modular]\label{prop:sesgo}
+Sean $m, t$ enteros con $1 \le t \le m$ y $m = c\,t + \rho$ con $0 \le \rho < t$. Para $f(b) = b \modop t$ con $b \in \{0, \dots, m-1\}$:
+\begin{enumerate}[label=(\alph*)]
+  \item $|f^{-1}(j)| = c + 1$ si $0 \le j < \rho$, y $|f^{-1}(j)| = c$ si $\rho \le j < t$.
+  \item $f$ es uniforme (todas las preimágenes tienen el mismo tamaño) si y solo si $\rho = 0$, es decir, si $t \mid m$.
+  \item Si se rechazan los valores $b \ge c\,t$, cada $j \in \Zn{t}$ tiene exactamente $c$ preimágenes aceptadas, de modo que $P(j) = 1/t$, y la probabilidad de aceptar un valor es $c\,t/m > 1/2$.
+\end{enumerate}
+\end{proposicion}
+
+\begin{proof}
+(a) $b \in f^{-1}(j)$ si y solo si $b = j + s\,t$ con $s \ge 0$ entero y $j + s\,t \le m - 1$. La cantidad de valores admisibles de $s$ es $\lfloor (m - 1 - j)/t \rfloor + 1$. Escribimos $m - 1 - j = c\,t + (\rho - 1 - j)$.
+\begin{itemize}
+  \item Si $j < \rho$, entonces $0 \le \rho - 1 - j < t$; por la unicidad de la división euclidiana, $\lfloor (m-1-j)/t \rfloor = c$ y hay $c + 1$ preimágenes.
+  \item Si $j \ge \rho$, entonces $-t \le \rho - 1 - j \le -1$, así que $\lfloor (m-1-j)/t \rfloor = c - 1$ y hay $c$ preimágenes.
+\end{itemize}
+(b) Si $\rho = 0$, el primer caso de (a) no ocurre y todas las preimágenes tienen $c$ elementos. Si $\rho \ne 0$, el residuo $0$ tiene $c + 1$ preimágenes y el residuo $t - 1$ tiene $c$ (porque $t - 1 \ge \rho$), así que no son iguales.
+
+(c) Los valores aceptados son $\{0, \dots, c\,t - 1\}$. Aplicando (a) con $m' = c\,t = c\,t + 0$, el residuo es $0$ y, por (b), cada $j$ tiene exactamente $c$ preimágenes. Como cada valor aceptado es equiprobable, $P(j) = c/(c\,t) = 1/t$. Además, $c\,t = m - \rho > m - t \ge m - c\,t$, de donde $2\,c\,t > m$ y $P(\text{aceptar}) = c\,t/m > 1/2$.
+\end{proof}
+
+\begin{ejemplo}[Alfabeto ASCII imprimible]\label{ej:94}
+Con $m = 256$ y $t = 94$ se tiene $256 = 2 \cdot 94 + 68$. Sin rechazo, 68 caracteres tienen 3 preimágenes (probabilidad $3/256$) y 26 tienen 2 (probabilidad $2/256$); se comprueba que $68 \cdot 3 + 26 \cdot 2 = 256$. Con rechazo se aceptan los bytes $0$ a $187$ (límite $c\,t = 188$), cada carácter queda con probabilidad $1/94$ y se acepta el $188/256 = 73{,}44$\,\% de los bytes. La min-entropía por carácter sin rechazo es $-\log_2(3/256) \approx 6{,}415$ bits, frente a $\log_2 94 \approx 6{,}555$ bits de la elección uniforme: una pérdida de min-entropía de 0,14 bits por carácter. Si los 12 caracteres se eligen de forma independiente (antes del filtro por clases obligatorias), la pérdida acumulada es de unos 1,7 bits.
+\end{ejemplo}
+
+La integración de la Unidad~5 se evidencia en los tres lugares que exige el instructivo: la definición formal (Definiciones~\ref{def:congruencia} y~\ref{def:preimagen}), la proposición demostrada (Proposición~\ref{prop:sesgo}) y el código con su prueba automatizada (funciones \codigo{division\_euclidiana}, \codigo{contar\_preimagenes} e \codigo{indice\_uniforme}, verificadas por las pruebas \codigo{test\_division\_y\_preimagenes\_256\_entre\_94}, \codigo{test\_indice\_uniforme\_nunca\_usa\_bytes\_rechazados} y \codigo{test\_analisis\_de\_sesgo\_detecta\_el\_sesgo}).
+
+\subsection{Biyección en base \texorpdfstring{$q$}{q}: demostración por inducción}
+
+La Proposición~\ref{prop:biyeccion} justifica la enumeración exhaustiva con la que se verifica el conteo, y es la demostración por inducción requerida por el criterio~C2.
+
+\begin{proposicion}[Biyección entre $A^{n}$ y $\Zn{q^{n}}$]\label{prop:biyeccion}
+Sea $A = \{a_0, \dots, a_{q-1}\}$ con $q \ge 2$. Para todo $n \ge 1$, la función $\varphi_n$ de la Definición~\ref{def:base} es una biyección de $A^{n}$ en $\Zn{q^{n}} = \{0, \dots, q^{n} - 1\}$.
+\end{proposicion}
+
+\begin{proof}
+\emph{Rango.} Como $0 \le d_i \le q - 1$, se cumple $0 \le \varphi_n(w) \le (q-1) \sum_{i=0}^{n-1} q^{i} = q^{n} - 1$, así que $\varphi_n$ toma valores en $\Zn{q^{n}}$.
+
+\emph{Caso base ($n = 1$).} $\varphi_1(a_d) = d$, que es claramente biyectiva entre $A$ y $\{0, \dots, q-1\}$.
+
+\emph{Paso inductivo.} Supongamos que $\varphi_n$ es biyectiva. Toda cadena de longitud $n+1$ se escribe como $w' = u\,a_d$, con $u \in A^{n}$ (las $n$ primeras letras) y $a_d$ la última. Por la definición, $\varphi_{n+1}(u\,a_d) = q\,\varphi_n(u) + d$, con $0 \le d < q$.
+\begin{itemize}
+  \item \emph{Inyectividad.} Si $\varphi_{n+1}(u\,a_d) = \varphi_{n+1}(v\,a_e)$, entonces $q\,\varphi_n(u) + d = q\,\varphi_n(v) + e$. Por la unicidad del cociente y el residuo en la división euclidiana entre $q$, $d = e$ y $\varphi_n(u) = \varphi_n(v)$. Por la hipótesis de inducción, $u = v$, y por tanto $u\,a_d = v\,a_e$.
+  \item \emph{Sobreyectividad.} Sea $k \in \Zn{q^{n+1}}$. Por la división euclidiana, $k = q\,s + d$ con $0 \le d < q$ y $0 \le s \le q^{n} - 1$. Por la hipótesis de inducción existe $u \in A^{n}$ con $\varphi_n(u) = s$, y entonces $\varphi_{n+1}(u\,a_d) = k$.
+\end{itemize}
+Por el principio de inducción matemática, $\varphi_n$ es biyectiva para todo $n \ge 1$.
+\end{proof}
+
+\begin{corolario}\label{cor:enumeracion}
+$|A^{n}| = q^{n}$, y recorrer $k = 0, 1, \dots, q^{n} - 1$ aplicando $\varphi_n^{-1}$ produce cada cadena de $A^{n}$ exactamente una vez. Filtrar esas cadenas da un conteo de $S_n$ independiente de la fórmula~\eqref{eq:ie}.
+\end{corolario}
+
+Por ejemplo, con el alfabeto ordenado \texttt{ab01!} ($q = 5$), $k = 7 = 0 \cdot 25 + 1 \cdot 5 + 2$, de modo que $\varphi_3^{-1}(7) = a_0\,a_1\,a_2 = $ \texttt{ab0}.
+
+\subsection{Trabajos relacionados}
+
+\textcite{komanduri2011} miden cómo las políticas de composición afectan la fortaleza de contraseñas elegidas por personas, y \textcite{bonneau2012} muestra, con 70 millones de contraseñas reales, que la entropía teórica sobrestima la seguridad de las contraseñas humanas; por eso las cifras de este proyecto solo valen para contraseñas generadas uniformemente. \textcite{wheeler2016} propone \emph{zxcvbn}, que estima la dificultad de adivinar una contraseña dada, mientras que aquí se calcula la entropía del proceso de generación a partir de un conteo exacto y demostrado. Finalmente, \textcite{lemire2019} estudia algoritmos eficientes para obtener enteros uniformes en un intervalo; el proyecto implementa la variante por rechazo basada en la división euclidiana y la demuestra formalmente (Proposición~\ref{prop:sesgo}).
+
+Además, las guías del \textcite{nist2025} recomiendan priorizar la longitud y la generación aleatoria frente a reglas de composición arbitrarias. Los resultados de la sección~\ref{sec:resultados} son coherentes con esa recomendación: añadir un carácter aporta más entropía que obligar una clase adicional.

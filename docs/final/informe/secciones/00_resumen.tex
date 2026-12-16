@@ -1,0 +1,15 @@
+% =====================================================================
+%  Resumen ejecutivo (máximo 350 palabras)
+% =====================================================================
+\section*{Resumen ejecutivo}
+\addcontentsline{toc}{section}{Resumen ejecutivo}
+
+Las políticas de contraseñas suelen exigir al menos una minúscula, una mayúscula, un dígito y un símbolo. Con esas restricciones, la fórmula $q^{n}$ sobrestima el número de contraseñas posibles y, con ello, la entropía y el tiempo de un ataque de búsqueda exhaustiva. Este proyecto cuenta exactamente las contraseñas válidas y las genera de manera uniforme.
+
+El conjunto de contraseñas válidas se modela como el complemento de una unión de eventos de omisión, y su tamaño se obtiene con el principio de inclusión-exclusión (Proposición~1); el tiempo esperado de un ataque sale de la suma de Gauss (Proposición~2). En la Unidad~5 se demuestra con la división euclidiana que $b \modop t$ sobre un byte aleatorio produce caracteres sesgados cuando $t \nmid 256$, y que rechazar los valores $b \geq \lfloor 256/t \rfloor \cdot t$ elimina el sesgo (Proposición~3). Por inducción se prueba que la representación en base $q$ es una biyección entre $A^{n}$ y $\Zn{q^{n}}$ (Proposición~4), lo que permite verificar el conteo por enumeración.
+
+La solución es una aplicación web por capas: un núcleo matemático propio en Python, una API con FastAPI, un historial en PostgreSQL (sin contraseñas) y una interfaz de cinco pestañas. El código tiene unas 1350 líneas.
+
+Las 34 pruebas automatizadas se ejecutan con un solo comando y cubren el 100\,\% de las sentencias y ramas del núcleo. El primer caso es el ejemplo mínimo del anteproyecto ($N = 5^{3} - 3^{3} - 3^{3} + 1^{3} = 72$), y el conteo coincide con la enumeración exhaustiva para $n = 1, \dots, 4$. En una prueba chi-cuadrado con $10^{6}$ muestras no se rechaza la hipótesis de uniformidad del generador ($X^{2} = 82{,}16 < 127{,}64$) y sí se rechaza para $b \modop 94$ sin rechazo ($X^{2} = 26\,915{,}54$). El conteo exacto para $n = 1000$ (1974 dígitos) tarda unos 0,07~ms porque no recorre las $N$ contraseñas.
+
+\textbf{Palabras clave:} inclusión-exclusión, entropía, fuerza bruta, división euclidiana, sesgo modular, inducción.

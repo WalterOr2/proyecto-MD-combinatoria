@@ -1,0 +1,53 @@
+% =====================================================================
+%  Anexo D. Historial de commits
+% =====================================================================
+\section{Historial de commits y flujo de integración}\label{anx:commits}
+
+El trabajo se organizó en una rama \codigo{feature/*} por integrante. Cada rama se integró a \codigo{main} mediante un \emph{pull request} revisado y fusionado con \emph{merge commit}, de modo que cada commit conserva a su autor.
+
+\begin{table}[H]
+\centering
+\caption{Ramas (con el prefijo \codigo{feature/}), responsables y commits}\label{tab:ramas}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}l l l c X@{}}
+\toprule
+\textbf{Rama} & \textbf{Integrante} & \textbf{Usuario} & \textbf{Commits} & \textbf{Contenido} \\
+\midrule
+\codigo{modelo-matematico} & Gabriel Delgado & \codigo{Dashinus} & 4 & Modelo formal, demostraciones, casos de referencia \\
+\codigo{nucleo-algoritmos} & José Gómez & \codigo{zucoxd} & 3 & Núcleo, visualizaciones del núcleo, demo \\
+\codigo{bd-documentacion} & Walter Orozco & \codigo{WalterOr2} & 5 & Configuración, PostgreSQL, README, Docusaurus \\
+\codigo{interfaz-api} & Sebastián Averos & \codigo{sebas-gamedev} & 5 & API e interfaz web \\
+\codigo{pruebas-verificacion} & Anthony Coello & \codigo{anthony-coello} & 6 & Pruebas, scripts y evidencias \\
+\codigo{integracion-final} & Carlos Villamar & \codigo{Carlos-24-prod} & 1 & Registro de cambios y carpeta del informe \\
+\midrule
+\textbf{Total} & & & \textbf{24} & más 6 \emph{merge commits} de los \emph{pull requests} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+El historial de \codigo{main} tiene 31 commits: el commit inicial, los 24 de trabajo y los 6 \emph{merge commits} de los \emph{pull requests} \#1 a \#6. La plataforma reconoce a los seis integrantes como contribuidores (Figura~\ref{fig:repositorio}). Las capturas corresponden a ese estado del repositorio.
+
+\pendiente{después de integrar la versión simplificada del código (rama, pull request y merge), actualizar el conteo de commits de este párrafo y de la Tabla~\ref{tab:ramas}, y reemplazar las capturas por otras del estado final, más legibles}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.41\linewidth}\centering
+\includegraphics[width=\linewidth]{figuras/repositorio.png}
+\caption{Repositorio: 31 commits, 7 ramas y 6 contribuidores}\label{fig:repositorio}
+\end{subfigure}\hspace{0.04\linewidth}
+\begin{subfigure}[t]{0.41\linewidth}\centering
+\includegraphics[width=\linewidth]{figuras/commits_1.png}
+\caption{\emph{Merges} y commits de la interfaz y la API}\label{fig:commits}
+\end{subfigure}
+
+\medskip
+\begin{subfigure}[t]{0.41\linewidth}\centering
+\includegraphics[width=\linewidth]{figuras/commits_2.png}
+\caption{Integración, pruebas y base de datos}\label{fig:commits2}
+\end{subfigure}\hspace{0.04\linewidth}
+\begin{subfigure}[t]{0.41\linewidth}\centering
+\includegraphics[width=\linewidth]{figuras/commits_3.png}
+\caption{Modelo matemático, núcleo y commit inicial}\label{fig:commits3}
+\end{subfigure}
+\caption{Repositorio e historial completo de commits de \codigo{main}}\label{fig:historial}
+\end{figure}

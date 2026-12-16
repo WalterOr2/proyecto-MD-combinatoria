@@ -1,0 +1,42 @@
+% =====================================================================
+%  1. Introducción
+% =====================================================================
+\section{Introducción}
+
+\subsection{Problema y contexto}
+
+Las contraseñas siguen siendo el mecanismo de autenticación más extendido en las aplicaciones informáticas. Para elevar su fortaleza, muchos sistemas imponen reglas de composición: una longitud mínima y la presencia de al menos un carácter de ciertas clases (minúsculas, mayúsculas, dígitos y símbolos). Estas reglas modifican el número de combinaciones válidas, de modo que elevar el tamaño del alfabeto a la longitud ya no produce un conteo correcto. La matemática discreta permite modelar estas reglas con conjuntos y principios combinatorios \parencite{rosen2019,epp2020}.
+
+Contar mal el espacio válido tiene consecuencias directas: altera la entropía de la generación y todas las estimaciones de búsqueda exhaustiva que se derivan de ella. A esto se suma un segundo problema, menos visible: aunque el conteo sea correcto, la entropía calculada solo es real si el generador elige cada contraseña válida con la misma probabilidad. Un generador que use la operación módulo sobre bytes aleatorios sin más cuidado introduce un sesgo medible, como se demuestra en la sección~\ref{sec:u5}. Por eso todas las estimaciones de entropía y de tiempo de este informe suponen una generación uniforme.
+
+Por último, las contraseñas elegidas por personas no son uniformes y los sistemas reales limitan los intentos, por lo que estas estimaciones no predicen por sí solas la vulnerabilidad de una cuenta \parencite{nist2025,bonneau2012}. El proyecto se presenta, por ello, como una herramienta educativa: hace visibles los supuestos de cada cálculo en lugar de esconderlos.
+
+\textbf{Pregunta de investigación.} ¿Cómo contar mediante combinatoria las contraseñas válidas bajo restricciones de composición, generarlas de manera uniforme y calcular su entropía y sus tiempos teóricos de búsqueda exhaustiva?
+
+\subsection{Justificación}
+
+El proyecto conecta contenidos de la asignatura con un problema de ingeniería de software concreto. El principio de inclusión-exclusión, el principio del producto, el palomar, la división euclidiana, las congruencias y la inducción matemática dejan de ser ejercicios aislados y se convierten en componentes verificables de un programa. Desde el punto de vista del software, el proyecto exige tomar decisiones que solo se justifican desde el modelo: usar enteros exactos porque $N$ puede tener cientos de dígitos, transmitirlos como texto porque JavaScript pierde precisión por encima de $2^{53}-1$ \parencite{mdn_maxsafe}, guardarlos en columnas \codigo{NUMERIC} \parencite{postgres_numeric} y emplear una fuente criptográfica de aleatoriedad \parencite{python_secrets}.
+
+\subsection{Objetivos}
+
+\subsubsection{Objetivo general}
+Desarrollar una aplicación web fundamentada en matemática discreta para generar contraseñas con reglas configurables, contar sus posibilidades válidas y estimar su entropía y los tiempos teóricos de búsqueda exhaustiva.
+
+\subsubsection{Objetivos específicos}
+\begin{enumerate}[label=\textbf{OE\arabic*.}, leftmargin=3.2em]
+  \item Formalizar alfabetos, clases obligatorias y restricciones mediante conjuntos y principios combinatorios.
+  \item Diseñar e implementar en Python un núcleo propio para la generación y el conteo exacto.
+  \item Integrar el núcleo en una aplicación web para configurar y comparar escenarios.
+  \item Verificar los cálculos mediante pruebas automatizadas, enumeración exhaustiva y casos límite.
+  \item Integrar un elemento de la Unidad~5 (división euclidiana y congruencias) demostrado e implementado, para garantizar la uniformidad del generador.
+\end{enumerate}
+
+Los objetivos OE1 a OE4 provienen del anteproyecto; OE5 se incorpora para cumplir el requisito de integración de la Unidad~4 o~5 de la Fase~II. El grado de cumplimiento de cada uno se contrasta en la sección~\ref{sec:conclusiones}.
+
+\subsection{Alcance}
+
+El sistema permite elegir entre cuatro clases predefinidas (26 minúsculas, 26 mayúsculas, 10 dígitos y 32 símbolos) y marcarlas como usadas u obligatorias; calcular $N$, la suma de inclusión-exclusión, $H = \log_2 N$ y el tiempo esperado frente a cuatro perfiles de atacante; generar contraseñas uniformes; ilustrar el sesgo modular y su eliminación; y guardar escenarios en PostgreSQL sin almacenar nunca contraseñas.
+
+\subsection{Limitaciones reconocidas}
+
+El modelo supone clases disjuntas, longitud fija y repetición permitida; el caso sin repetición no está implementado. Los tiempos son teóricos: no consideran bloqueos de cuenta, latencia, diccionarios ni el hecho de que las personas no eligen contraseñas al azar \parencite{bonneau2012,nist2025}, y las velocidades de los perfiles de atacante ($10$ a $10^{13}$ intentos por segundo) son orientativas. La longitud admitida va de 1 a 1000 caracteres, la enumeración exhaustiva solo se usa en las pruebas, con alfabetos pequeños, y la entropía describe el proceso de generación, no una contraseña escrita por una persona.
