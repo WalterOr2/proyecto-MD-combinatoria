@@ -51,12 +51,12 @@
 \renewcommand{\thesection}{\Alph{section}}
 \section*{10. Anexos}
 \addcontentsline{toc}{section}{10. Anexos}
-% Anexos oficiales: C primero, seguido de A y B.
-\setcounter{section}{2}\input{anexos/C_matriz_observaciones}
+% Anexos oficiales: B (matriz) primero, luego A; los demás en orden.
+\setcounter{section}{1}\input{anexos/C_matriz_observaciones}
 \clearpage
 \setcounter{section}{0}\input{anexos/A_coevaluacion}
 \clearpage
-\setcounter{section}{1}\input{anexos/B_declaracion_ia}
+\setcounter{section}{2}\input{anexos/B_declaracion_ia}
 \clearpage
 \setcounter{section}{3}\input{anexos/D_instalacion_y_uso}
 \setcounter{section}{4}\input{anexos/E_historial_commits}
