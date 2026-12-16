@@ -1,0 +1,118 @@
+% =====================================================================
+%  5. Verificación y pruebas
+% =====================================================================
+\section{Verificación y pruebas}\label{sec:verificacion}
+
+\subsection{Estrategia}
+
+La verificación busca mostrar que el programa hace lo que el modelo dice, no solo que funciona. Se combinan cuatro niveles:
+\begin{enumerate}
+  \item \textbf{Contraste con el cálculo a mano.} El ejemplo mínimo del anteproyecto es el primer caso de prueba automatizado: pytest recorre los archivos en orden alfabético, \codigo{test\_nucleo.py} va antes que \codigo{test\_web\_api.py}, y la primera prueba de ese archivo es \codigo{test\_ejemplo\_minimo\_72\_con\_clases\_pequenas}. Se comprobó con \codigo{python -m pytest tests --collect-only -q}.
+  \item \textbf{Al menos una prueba por proposición}, con un nombre que describe lo que verifica (Tabla~\ref{tab:prueba_prop}).
+  \item \textbf{Verificación independiente.} El conteo por inclusión-exclusión se compara con la enumeración exhaustiva de $A^{n}$, que se apoya en otra proposición (la biyección~$\varphi_n$) y no reutiliza la función evaluada. Del mismo modo, \codigo{contar\_preimagenes} usa la fórmula de la Proposición~\ref{prop:sesgo} y se compara con un recorrido de los 256 bytes.
+  \item \textbf{Casos de borde} matemáticamente significativos y una \textbf{prueba estadística} de uniformidad.
+\end{enumerate}
+
+El banco completo se ejecuta con un solo comando, documentado en el \codigo{README.md}:
+
+\begin{lstlisting}[language=bash,numbers=none,caption={Comando único del banco de pruebas},label={lst:comando}]
+python -m pytest tests -v --cov=src --cov-branch --cov-report=term-missing
+\end{lstlisting}
+
+Las 34 pruebas se reparten en dos archivos: \codigo{test\_nucleo.py} (25) y \codigo{test\_web\_api.py} (9, dos de ellas con PostgreSQL).
+
+\subsection{Casos derivados del modelo}
+
+La Tabla~\ref{tab:casos} presenta los casos con su entrada, el valor esperado calculado a mano y el resultado del programa. El primero es el ejemplo mínimo del anteproyecto.
+
+\begin{table}[H]
+\centering
+\caption{Casos de prueba: entrada, salida esperada y resultado}\label{tab:casos}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{4.4cm} >{\raggedright\arraybackslash}p{2.4cm} c@{}}
+\toprule
+\textbf{Entrada} & \textbf{Esperado (a mano)} & \textbf{Programa} & \textbf{Estado} \\
+\midrule
+$A = \{a,b,0,1,!\}$, $n = 3$, $K = \{C_1, C_2\}$ & $5^{3} - 3^{3} - 3^{3} + 1^{3} = 72$ & 72 & \checkmark \\
+Expresión de la suma & \texttt{5\^{}3 - 3\^{}3 - 3\^{}3 + 1\^{}3} & idéntica & \checkmark \\
+Enumeración de $A^{n}$, $n = 1, \dots, 4$ & conteo de cadenas válidas & igual a $N$ & \checkmark \\
+Entropía de 1024 & $\log_2 1024 = 10$ & 10 & \checkmark \\
+$N = 100$, $r = 10$ & $T_{\max} = 10$ s; $E[T] = 101/20 = 5{,}05$ s & 10; 5,05 & \checkmark \\
+$q = 26$, $n = 8$, $K = \varnothing$ & $26^{8}$ & $26^{8}$ & \checkmark \\
+4 clases obligatorias, $n = 3$ & 0 (palomar) & 0 & \checkmark \\
+$q = 94$, $n = 12$, 4 obligatorias & 333\,061\,772\,956\,016\,262\,512\,640 & idéntico & \checkmark \\
+$m = 256$, $t = 94$ & $256 = 2 \cdot 94 + 68$ & $(2, 68)$ & \checkmark \\
+Preimágenes de $b \bmod 94$ & 68 con 3 y 26 con 2 & 68 y 26 & \checkmark \\
+Bytes 200, 190, 188, 5 con $t = 94$ & se rechazan los tres primeros; índice 5 & 5 & \checkmark \\
+$\varphi_3^{-1}(7)$ con \texttt{ab01!} & $7 = 0 \cdot 25 + 1 \cdot 5 + 2 \to$ \texttt{ab0} & \texttt{ab0} & \checkmark \\
+$X^{2}$ con conteos $(20, 0)$ & $(20-10)^{2}/10 + (0-10)^{2}/10 = 20$ & 20 & \checkmark \\
+$n = 1000$, 4 obligatorias & $N$ de 1974 dígitos & 1974 dígitos & \checkmark \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Una prueba por proposición}
+
+\begin{table}[H]
+\centering
+\caption{Pruebas que verifican cada proposición}\label{tab:prueba_prop}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+\textbf{Proposición} & \textbf{Pruebas} \\
+\midrule
+P1 Inclusión-exclusión & \codigo{test\_conteo\_coincide\_con\_enumeracion\_exhaustiva}, \codigo{test\_mas\_obligatorias\_que\_posiciones\_da\_cero} \\
+P2 Intentos esperados & \codigo{test\_media\_de\_posiciones\_es\_n\_mas\_1\_sobre\_2} \\
+P3 División euclidiana (U5) & \codigo{test\_division\_y\_preimagenes\_256\_entre\_94}, \codigo{test\_indice\_uniforme\_nunca\_usa\_bytes\_rechazados} \\
+P4 Biyección (inducción) & \codigo{test\_biyeccion\_base\_q} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+La prueba de la Proposición~\ref{prop:esperanza} recorre los $4! = 24$ órdenes posibles de $N = 4$ candidatos y comprueba con aritmética decimal exacta que la posición media de la contraseña es $(N+1)/2 = 2{,}5$. La de la Proposición~\ref{prop:biyeccion} verifica, con el alfabeto \texttt{xyz} y $n = 3$, que los 27 índices producen 27 cadenas distintas; como $|A^{3}| = 27$, la función es biyectiva. La de la Proposición~\ref{prop:sesgo} compara \codigo{contar\_preimagenes} con el recorrido de los 256 bytes, y simula bytes fijos para comprobar que nunca se usa un byte rechazado.
+
+\subsection{Casos de borde}
+
+Se cubren los casos significativos para el modelo: longitud 0, 1001 o booleana; conjunto de clases vacío; clases repetidas o desconocidas; clase obligatoria no seleccionada; $|K| > n$, que da $N = 0$ y hace que la entropía no esté definida; velocidad 0; cadena vacía o con caracteres fuera de $A$; índice fuera de $\Zn{q^{n}}$; $t$ fuera de $\{2, \dots, 256\}$ en \codigo{analizar\_sesgo} (la función \codigo{indice\_uniforme} admite $1 \le t \le 256$); $n = 1000$, con $N$ exacto de 1974 dígitos; y PostgreSQL apagado o con un error de codificación, casos en los que la API responde 503 solo en el historial.
+
+\subsection{Cobertura}
+
+La cobertura se mide con \codigo{pytest-cov} sobre todo \codigo{src/}, incluyendo ramas. En la ejecución final (15 de diciembre de 2026, con PostgreSQL configurado) se aprobaron las 34 pruebas, y el núcleo alcanzó el 100\,\% de sentencias y ramas (175 sentencias y 86 ramas), por encima del mínimo del 70\,\% exigido. La Figura~\ref{fig:cobertura} es la captura del reporte que genera la herramienta, y el Código~\ref{lst:cobertura} es el final de la salida en la terminal. Sin PostgreSQL se omiten las 2 pruebas del historial (32 aprobadas y 2 omitidas) y \codigo{database.py} queda parcialmente cubierto; el núcleo sigue al 100\,\%. Las salidas completas de ambos casos están en \codigo{docs/evidencias/}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{figuras/cobertura.png}
+\caption{Reporte de cobertura de \codigo{pytest-cov} (\codigo{coverage.py}~7.18) con las 34 pruebas aprobadas}\label{fig:cobertura}
+\end{figure}
+
+\begin{lstlisting}[language={},numbers=none,caption={Final de la salida del comando del Código~\ref{lst:comando} con PostgreSQL},label={lst:cobertura}]
+Name              Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------
+src/__init__.py       0      0      0      0   100%
+src/database.py      37      0      2      0   100%
+src/main.py          41      0      0      0   100%
+src/nucleo.py       175      0     86      0   100%
+-------------------------------------------------------------
+TOTAL               253      0     88      0   100%
+======================== 34 passed, 1 warning in 0.75s =========================
+\end{lstlisting}
+
+\subsection{Verificación semiformal de la uniformidad}
+
+La uniformidad del generador se justifica formalmente con la Proposición~\ref{prop:sesgo} y se contrasta de forma empírica con una prueba chi-cuadrado de bondad de ajuste. Con el script \codigo{scripts/prueba\_chi\_cuadrado.py} se tomaron $10^{6}$ caracteres en total (no por carácter) de un alfabeto de $t = 94$ símbolos, es decir, unos 10\,638 por símbolo, con 93 grados de libertad y un nivel de significancia del 1\,\%. El valor crítico se aproxima con la fórmula de Wilson-Hilferty ($\approx 127{,}64$).
+
+\begin{table}[H]
+\centering
+\caption{Prueba chi-cuadrado de uniformidad ($t = 94$, $10^{6}$ muestras)}\label{tab:chi}
+\small
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+\textbf{Método} & $\bm{X^{2}}$ & \textbf{Crítico} & \textbf{Decisión} \\
+\midrule
+\codigo{indice\_uniforme()} con rechazo & 82,16 & 127,64 & No se rechaza la uniformidad \\
+$b \bmod t$ sin rechazo & 26\,915,54 & 127,64 & Se rechaza la uniformidad \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+En la ejecución reportada no se rechaza la hipótesis de uniformidad para el núcleo y sí se rechaza para $b \bmod t$, como predice la Proposición~\ref{prop:sesgo}\,(b). La prueba estadística no es una demostración: la uniformidad la garantiza la proposición, y la prueba solo es coherente con ella. El valor de $X^{2}$ cambia en cada ejecución porque es aleatorio. La pestaña de sesgo de la aplicación hace un experimento distinto y más pequeño, con $10^{5}$ bytes, cuyos valores también cambian en cada consulta.

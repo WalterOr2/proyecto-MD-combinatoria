@@ -1,0 +1,95 @@
+% =====================================================================
+%  4. Implementación
+% =====================================================================
+\section{Implementación}\label{sec:implementacion}
+
+\subsection{Descripción por módulos}
+
+El repositorio sigue la estructura mínima exigida (\codigo{/src}, \codigo{/tests}, \codigo{/docs} y \codigo{README.md}). La Tabla~\ref{tab:modulos} resume cada módulo, su tamaño y su responsable. En la integración final el código se simplificó de unas 6300 a aproximadamente 1350 líneas (1347 en los módulos de la Tabla~\ref{tab:modulos}), conservando todo el modelo matemático, para que cada integrante pueda explicar su parte.
+
+\begin{table}[H]
+\centering
+\caption{Módulos del sistema}\label{tab:modulos}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}l r X l@{}}
+\toprule
+\textbf{Módulo} & \textbf{Líneas} & \textbf{Responsabilidad} & \textbf{Responsable} \\
+\midrule
+\codigo{src/nucleo.py} & 310 & Conteo, entropía, tiempos, generación, Unidad~5, biyección, chi-cuadrado & J. Gómez \\
+\codigo{src/main.py} & 72 & API FastAPI: rutas y manejo de errores & S. Averos \\
+\codigo{src/database.py} & 63 & Conexión, creación de la tabla y consultas parametrizadas & W. Orozco \\
+\codigo{database/tablas.sql} & 13 & Esquema de la tabla \codigo{historial} & W. Orozco \\
+\codigo{src/frontend/} & 587 & Interfaz de cinco pestañas con tema claro y oscuro (HTML, CSS, JavaScript) & S. Averos \\
+\codigo{tests/} & 243 & 34 pruebas automatizadas & A. Coello \\
+\codigo{scripts/} & 59 & Prueba chi-cuadrado y medición de rendimiento & A. Coello \\
+\codigo{docs/modelo/} & — & Modelo formal, demostraciones y casos de referencia & G. Delgado \\
+\codigo{docs-site/} & — & Manual de usuario en Docusaurus & W. Orozco \\
+\codigo{REGISTRO\_CAMBIOS.md} & — & Registro de cambios e integración final & C. Villamar \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Fragmentos representativos}
+
+\textbf{Inclusión-exclusión (Proposición~\ref{prop:ie}).} El Código~\ref{lst:ie} recorre los subconjuntos $J \subseteq K$ por tamaño y guarda el signo $(-1)^{|J|}$ y los caracteres disponibles de cada término; \codigo{contar\_contrasenas} suma los términos. \codigo{combinations} solo enumera los subconjuntos; los términos, los signos y la suma los calcula el grupo. Los enteros de Python son exactos, por lo que el resultado no pierde dígitos.
+
+\begin{lstlisting}[caption={Inclusión-exclusión en \codigo{src/nucleo.py}},label={lst:ie}]
+def terminos_inclusion_exclusion(longitud, nombres, obligatorias):
+    q = len(validar(longitud, nombres, obligatorias))
+    terminos = []
+    for cantidad in range(len(obligatorias) + 1):          # |J| = 0, 1, ..., |K|
+        for subconjunto in combinations(obligatorias, cantidad):   # J ⊆ K
+            disponibles = q                                # q - Σ c_j
+            for nombre in subconjunto:
+                disponibles -= len(CLASES[nombre])
+            signo = 1 if cantidad % 2 == 0 else -1         # (-1)^|J|
+            terminos.append((signo, disponibles))
+    return terminos
+
+def contar_contrasenas(longitud, nombres, obligatorias=()):
+    total = 0
+    for signo, disponibles in terminos_inclusion_exclusion(longitud, nombres, obligatorias):
+        total += signo * disponibles ** longitud
+    return total
+\end{lstlisting}
+
+\textbf{Índice uniforme por rechazo (Proposición~\ref{prop:sesgo}).} El Código~\ref{lst:indice} es la integración central de la Unidad~5. Implementa el Algoritmo~\ref{alg:indice}: toma un byte $b$ con \codigo{secrets.randbelow(256)} y solo lo acepta si es menor que el límite $c \cdot t$ (188 para $t = 94$); entonces devuelve $b \bmod t$. Admite $1 \le t \le 256$, porque usa un solo byte.
+
+\begin{lstlisting}[caption={Índice uniforme en \codigo{src/nucleo.py}},label={lst:indice}]
+def division_euclidiana(m, t):
+    if type(m) is not int or type(t) is not int or m < 1 or t < 1:
+        raise ValueError("m y t deben ser enteros positivos.")
+    return m // t, m % t
+
+def indice_uniforme(t):
+    if type(t) is not int or not 1 <= t <= 256:
+        raise ValueError("t debe estar entre 1 y 256.")   # si t > 256, c = 0
+    c, r = division_euclidiana(256, t)
+    limite = c * t
+    while True:
+        b = secrets.randbelow(256)      # un byte: 0..255
+        if b < limite:                  # se rechazan los b >= c*t
+            return b % t                # cada residuo tiene c preimágenes
+\end{lstlisting}
+
+La validación inicial evita el caso $t \ge 257$, en el que $c = 0$ y todo byte se rechazaría para siempre. El bucle \codigo{while True} no tiene un número máximo de intentos: bajo el supuesto de bytes uniformes e independientes termina con probabilidad 1 y usa en promedio $256/188 \approx 1{,}36$ bytes por carácter, pero no hay una cota determinista. Lo mismo ocurre con el rechazo de cadenas completas en \codigo{generar\_contrasena}.
+
+\textbf{Persistencia sin contraseñas.} El historial vuelve a calcular cada escenario en el servidor, no confía en los resultados del cliente, y guarda $N$ en una columna \codigo{NUMERIC} mediante una sentencia \codigo{INSERT} con parámetros \codigo{\%s}; las consultas parametrizadas ayudan a prevenir la inyección SQL. La tabla no tiene ninguna columna para contraseñas.
+
+\subsection{Decisiones de ingeniería}
+
+\begin{enumerate}
+  \item \textbf{Núcleo propio y sin dependencias.} \codigo{nucleo.py} solo usa la biblioteca estándar (\codigo{math}, \codigo{secrets}, \codigo{itertools}, \codigo{decimal}). Ninguna biblioteca externa resuelve el problema discreto.
+  \item \textbf{Enteros exactos de extremo a extremo.} $N$ se calcula como \codigo{int}, viaja como texto en JSON y se guarda como \codigo{NUMERIC}. La interfaz nunca convierte $N$ a \codigo{Number}: para mostrar la notación científica cuenta los dígitos de la cadena.
+  \item \textbf{Fuente criptográfica.} Se usa \codigo{secrets} y no \codigo{random}, porque el estado de \codigo{random} se puede reconstruir a partir de sus salidas \parencite{python_secrets}.
+  \item \textbf{Rechazo en dos niveles.} Por carácter, para eliminar el sesgo modular (Proposición~\ref{prop:sesgo}); por cadena completa, para que cada contraseña válida tenga probabilidad $1/N$.
+  \item \textbf{Degradación controlada.} Si PostgreSQL falla, la API responde 503 solo en el historial y la página muestra el motivo.
+  \item \textbf{Privacidad.} La respuesta de \codigo{/api/generar} lleva la cabecera \codigo{Cache-Control}: \codigo{no-store}, la contraseña nunca se guarda ni se registra, y el navegador solo guarda la preferencia de tema claro u oscuro.
+  \item \textbf{Configuración fuera del código.} Los datos de conexión se leen de un archivo \codigo{.env} con \codigo{python-dotenv}; el repositorio solo incluye la plantilla \codigo{.env.example}.
+\end{enumerate}
+
+\textbf{Bibliotecas externas} (ninguna resuelve el problema discreto; se indican las versiones mínimas de \codigo{requirements.txt}): FastAPI~0.115.6 \parencite{fastapi} y uvicorn~0.34.0 para la API; psycopg2-binary~2.9.10 para PostgreSQL; python-dotenv~1.0.1 para el archivo \codigo{.env}; pytest~8.3.4, pytest-cov~6.0.0 y httpx~0.28.1 para las pruebas; la fuente IBM Plex Mono (licencia OFL) para la interfaz, y Docusaurus \parencite{docusaurus} para el manual.
+
+\subsection{Dificultades encontradas y cómo se resolvieron}
+
+Cuatro dificultades marcaron el desarrollo. (1) JavaScript redondea los enteros mayores que $2^{53}-1$, y $N$ ya vale $3{,}33 \times 10^{23}$ para $n = 12$: se transmite $N$ como cadena y la notación científica se calcula a partir del número de dígitos. (2) Convertir un byte con $b \bmod t$ produce caracteres sesgados, y la prueba chi-cuadrado lo detecta ($X^{2} = 26\,915{,}54$): se adoptó el muestreo por rechazo de la Proposición~\ref{prop:sesgo}. (3) En Windows con PostgreSQL en español, un error de autenticación llegaba como \codigo{UnicodeDecodeError} y la API respondía 400: \codigo{conectar()} lo convierte ahora en un error de base de datos (503), con una prueba que lo reproduce. (4) Seis integrantes debían trabajar en paralelo: se usaron ramas \codigo{feature/*} por rol sobre archivos disjuntos, integradas mediante \emph{pull requests} con \emph{merge commit} para conservar la autoría (Anexo~\ref{anx:commits}).

@@ -49,7 +49,7 @@ cp .env.example .env
    DATABASE_URL=postgresql://md_app:elija_una_contrasena@localhost:5432/md_contrasenas
    ```
 
-La tabla `experimentos` se crea sola la primera vez que se usa el historial
+La tabla `historial` se crea sola la primera vez que se usa el historial
 (definición en `database/tablas.sql`).
 
 ## Ejecutar

@@ -1,0 +1,211 @@
+\documentclass[conference,a4paper]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-nodecimaldot,es-noshorthands,es-tabla]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[style=ieee,backend=biber]{biblatex}
+\addbibresource{referencias.bib}
+\usepackage{xpatch}
+% Las páginas web no tienen fecha de publicación: no imprimir "()" vacío.
+\xpatchbibdriver{online}{\printtext[parens]{\usebibmacro{date}}}{\iffieldundef{year}{}{\printtext[parens]{\usebibmacro{date}}}}{}{}
+\DefineBibliographyStrings{spanish}{url={disponible en}}
+
+\newtheorem{proposicion}{Proposición}
+\newcommand{\Zn}[1]{\mathbb{Z}_{#1}}
+\newcommand{\modop}{\bmod}
+\newcommand{\codigo}[1]{\texttt{#1}}
+
+\begin{document}
+
+\title{Conteo exacto y generación uniforme de contraseñas con restricciones de composición mediante inclusión-exclusión y división euclidiana}
+
+\author{%
+\IEEEauthorblockN{Carlos Daniel Villamar Zaldumbide, Walter Sebastián Orozco Villarroel, Gabriel Andrés Delgado Basantes,\\
+José David Gómez Yumibanda, Edison Sebastián Averos Zambrano y Anthony Fernando Coello Astudillo}
+\IEEEauthorblockA{Carrera de Software, Facultad de Informática y Electrónica\\
+Escuela Superior Politécnica de Chimborazo (ESPOCH), Riobamba, Ecuador\\
+\{daniel.villamar, walter.orozco, gabriel.delgado, josed.gomez, sebastian.averos, anthonyf.coello\}@espoch.edu.ec}}
+
+\maketitle
+
+\begin{abstract}
+Las políticas de contraseñas que exigen al menos un carácter de cada clase hacen que la fórmula $q^{n}$ sobrestime el número de contraseñas posibles y, con ello, la entropía y el tiempo de un ataque de búsqueda exhaustiva. Este trabajo modela el conjunto de contraseñas válidas como el complemento de una unión de eventos de omisión y obtiene su tamaño exacto con el principio de inclusión-exclusión. Se demuestra que el tiempo esperado de un ataque es $(N+1)/(2r)$, que la operación $b \bmod t$ sobre un byte aleatorio produce caracteres sesgados si $t \nmid 256$, y que el muestreo por rechazo basado en la división euclidiana elimina ese sesgo. Se prueba además por inducción que la representación en base $q$ es una biyección entre $A^{n}$ y $\Zn{q^{n}}$, lo que permite verificar el conteo por enumeración. Los resultados se implementan en una aplicación web con un núcleo propio en Python de enteros exactos, verificado con 34 pruebas automatizadas y un 100\,\% de cobertura. Con $n = 12$ y cuatro clases obligatorias, solo el 69,98\,\% de las cadenas son válidas, y una prueba chi-cuadrado con $10^{6}$ muestras detecta el sesgo del módulo ($X^{2} = 26\,915{,}54$) y, para el generador con rechazo, no se rechaza la hipótesis de uniformidad ($X^{2} = 82{,}16 < 127{,}64$).
+\end{abstract}
+
+\begin{IEEEkeywords}
+inclusión-exclusión, entropía, fuerza bruta, división euclidiana, sesgo modular, inducción matemática.
+\end{IEEEkeywords}
+
+\section{Introducción}
+
+Las contraseñas siguen siendo el mecanismo de autenticación más extendido. Para elevar su fortaleza, muchos sistemas imponen reglas de composición: una longitud y la presencia de al menos un carácter de ciertas clases (minúsculas, mayúsculas, dígitos y símbolos) \cite{komanduri2011}. Estas reglas reducen el número de cadenas válidas, de modo que elevar el tamaño del alfabeto a la longitud ya no produce un conteo correcto y sobrestima la entropía y el tiempo de cualquier ataque de búsqueda exhaustiva.
+
+Hay un segundo problema, menos visible: la entropía calculada solo es real si el generador elige cada contraseña válida con la misma probabilidad. Un generador que convierte bytes aleatorios en caracteres con la operación módulo introduce un sesgo medible, y técnicas como el muestreo por rechazo lo evitan \cite{knuth1997,lemire2019}.
+
+Este trabajo responde a la pregunta: \emph{¿cómo contar mediante combinatoria las contraseñas válidas bajo restricciones de composición, generarlas de manera uniforme y calcular su entropía y sus tiempos teóricos de búsqueda exhaustiva?} Las contribuciones son: (i) un modelo formal con cuatro proposiciones demostradas; (ii) una implementación propia con enteros exactos, integrada en una aplicación web; y (iii) una verificación que contrasta cada proposición con pruebas automatizadas, enumeración exhaustiva y una prueba estadística. Como en toda estimación de este tipo, los tiempos son teóricos: las personas no eligen contraseñas al azar y los sistemas reales limitan los intentos \cite{bonneau2012,nist2025}.
+
+\section{Modelo matemático}
+
+Sea $A = C_1 \cup \dots \cup C_m$ un alfabeto finito no vacío formado por clases disjuntas y no vacías de tamaños $c_i = |C_i|$, con $q = |A|$. Para $n \ge 1$, las cadenas de longitud $n$ forman $A^{n}$, con $|A^{n}| = q^{n}$ por el principio del producto \cite{rosen2019}. Sea $K$ el conjunto de índices de las clases obligatorias. El conjunto de contraseñas válidas es
+\begin{equation}
+S_n = \{ w \in A^{n} : \forall i \in K,\ w \text{ contiene algún carácter de } C_i \}.
+\end{equation}
+Para cada $i \in K$, el evento de omisión $E_i \subseteq A^{n}$ reúne las cadenas sin caracteres de $C_i$, de modo que $S_n = A^{n} \setminus \bigcup_{i \in K} E_i$. Si $N = |S_n| > 0$, la entropía de la generación uniforme sobre $S_n$ es $H = \log_2 N$ \cite{shannon1948}; si $N = 0$, no está definida.
+
+\subsection{Conteo por inclusión-exclusión}
+
+\begin{proposicion}\label{prop:ie}
+Con las definiciones anteriores,
+\begin{equation}\label{eq:ie}
+N = \sum_{J \subseteq K} (-1)^{|J|} \Bigl(q - \sum_{j \in J} c_j\Bigr)^{n}.
+\end{equation}
+\end{proposicion}
+
+\begin{proof}
+Por el principio de inclusión-exclusión \cite{grimaldi2004}, $|\bigcup_{i \in K} E_i| = \sum_{\varnothing \ne J \subseteq K} (-1)^{|J|+1} |\bigcap_{j \in J} E_j|$. Una cadena está en $\bigcap_{j \in J} E_j$ si ninguna posición usa un carácter de $\bigcup_{j \in J} C_j$; como las clases son disjuntas, quedan $q - \sum_{j \in J} c_j$ caracteres por posición y, por el principio del producto, $|\bigcap_{j \in J} E_j| = (q - \sum_{j \in J} c_j)^{n}$. El término $J = \varnothing$ aporta $q^{n}$ con signo positivo. Restar la unión de $q^{n}$ da~\eqref{eq:ie}.
+\end{proof}
+
+Si $K = \varnothing$, se obtiene $N = q^{n}$. Si $|K| > n$, una cadena toca a lo sumo $n$ clases (principio del palomar) y $N = 0$. Para el ejemplo mínimo $A = \{a, b, 0, 1, !\}$, con letras y dígitos obligatorios y $n = 3$, se obtiene $N = 5^{3} - 3^{3} - 3^{3} + 1^{3} = 72$. La suma tiene $2^{|K|} \le 16$ términos: el conteo no recorre las $N$ contraseñas, aunque el costo de la aritmética crece con el tamaño de los enteros, de $O(n \log q)$ bits.
+
+\subsection{Tiempo esperado de búsqueda exhaustiva}
+
+\begin{proposicion}\label{prop:esperanza}
+Si $N \ge 1$ candidatos equiprobables se prueban sin repetir en orden uniforme, la posición $R$ del acierto cumple $E[R] = (N+1)/2$; con $r > 0$ intentos por segundo, $E[T] = (N+1)/(2r)$ y $T_{\max} = N/r$.
+\end{proposicion}
+
+\begin{proof}
+$P(R = k) = 1/N$ para $k = 1, \dots, N$, así que $E[R] = \frac{1}{N}\sum_{k=1}^{N} k = \frac{1}{N}\cdot\frac{N(N+1)}{2}$, donde la suma de Gauss se demuestra por inducción sobre $N$. Por linealidad, $E[T] = E[R]/r$.
+\end{proof}
+
+\subsection{División euclidiana y sesgo modular}
+
+Se supone que el sistema operativo entrega bytes $b \in \{0, \dots, 255\}$ uniformes e independientes. La forma ingenua de elegir uno de $t$ caracteres es calcular $b \bmod t$.
+
+\begin{proposicion}\label{prop:sesgo}
+Sean $m, t$ enteros con $1 \le t \le m$, $m = c\,t + \rho$ con $0 \le \rho < t$, y $f(b) = b \bmod t$ con $b$ uniforme en $\{0, \dots, m-1\}$. Entonces, para $0 \le j < t$: (a)~cada residuo $j < \rho$ tiene $c + 1$ preimágenes y cada $j \ge \rho$ tiene $c$; (b)~$f$ es uniforme si y solo si $t \mid m$; (c)~si se rechazan los $b \ge c\,t$, cada residuo tiene $c$ preimágenes aceptadas, $P(j) = 1/t$, y la probabilidad de aceptar es $c\,t/m > 1/2$ (aquí se usa $t \le m$, que da $c \ge 1$).
+\end{proposicion}
+
+\begin{proof}
+(a)~$b \in f^{-1}(j)$ si y solo si $b = j + s\,t$ con $0 \le s \le \lfloor (m-1-j)/t \rfloor$. Como $m - 1 - j = c\,t + (\rho - 1 - j)$, por la unicidad de la división euclidiana ese cociente vale $c$ si $j < \rho$ y $c - 1$ si $j \ge \rho$. (b)~Si $\rho \ne 0$, los residuos $0$ y $t-1$ tienen $c+1$ y $c$ preimágenes. (c)~Se aplica (a) a $m' = c\,t$, cuyo residuo es $0$; además $c\,t = m - \rho > m - t \ge m - c\,t$, de donde $2\,c\,t > m$.
+\end{proof}
+
+Con $t = 94$, $256 = 2 \cdot 94 + 68$: sin rechazo, 68 caracteres tienen probabilidad $3/256$ y 26 tienen $2/256$. Con rechazo se aceptan los bytes $0$ a $187$, se usan en promedio $256/188 \approx 1{,}36$ bytes por carácter y cada carácter tiene probabilidad $1/94$. Sin rechazo, la min-entropía por carácter ($-\log_2 \max_j P(j)$) baja de $\log_2 94 \approx 6{,}555$ a $-\log_2(3/256) \approx 6{,}415$ bits: 0,14 bits menos. La implementación usa un byte, así que admite $1 \le t \le 256$.
+
+\subsection{Biyección en base $q$}
+
+Sea $A = \{a_0, \dots, a_{q-1}\}$ un alfabeto ordenado con $q \ge 2$, $n \ge 1$, y $\varphi_n(a_{d_{n-1}} \cdots a_{d_0}) = \sum_{i=0}^{n-1} d_i\, q^{i}$.
+
+\begin{proposicion}\label{prop:biyeccion}
+Para todo $n \ge 1$, $\varphi_n$ es una biyección de $A^{n}$ en $\Zn{q^{n}}$.
+\end{proposicion}
+
+\begin{proof}
+Por inducción. Para $n = 1$, $\varphi_1(a_d) = d$. Si $\varphi_n$ es biyectiva, toda cadena de longitud $n+1$ es $u\,a_d$ y $\varphi_{n+1}(u\,a_d) = q\,\varphi_n(u) + d$ con $0 \le d < q$. La unicidad del cociente y el residuo da la inyectividad, y la existencia de la división euclidiana de $k \in \Zn{q^{n+1}}$ entre $q$, junto con la hipótesis de inducción, da la sobreyectividad.
+\end{proof}
+
+En consecuencia, recorrer $k = 0, \dots, q^{n} - 1$ con $\varphi_n^{-1}$ enumera $A^{n}$ sin repeticiones, y filtrar las cadenas válidas da un conteo independiente de~\eqref{eq:ie}.
+
+\section{Diseño e implementación}
+
+La solución es una aplicación web por capas. Un núcleo propio en Python (\codigo{nucleo.py}, unas 300 líneas) implementa~\eqref{eq:ie} con enteros de precisión arbitraria, la entropía, los tiempos con \codigo{Decimal}, la generación con \codigo{secrets} \cite{python_secrets} y el rechazo de la Proposición~\ref{prop:sesgo}, y la biyección~$\varphi_n^{-1}$. No depende de la interfaz ni de la base de datos. Una API con FastAPI \cite{fastapi} expone el cálculo, la generación, el análisis del sesgo y el historial; $N$ viaja como texto porque JavaScript pierde precisión por encima de $2^{53}-1$ \cite{mdn_maxsafe}. El historial de escenarios se guarda en PostgreSQL en columnas \codigo{NUMERIC} \cite{postgres_numeric} y nunca almacena contraseñas. La interfaz, en HTML, CSS y JavaScript sin bibliotecas, tiene cinco pestañas: generador, calculadora, inclusión-exclusión, sesgo modular (Fig.~\ref{fig:app}) e historial. El código completo tiene unas 1300 líneas.
+
+El generador elige cada carácter con el rechazo de la Proposición~\ref{prop:sesgo} y descarta la cadena completa si le falta una clase obligatoria; como cada cadena de $A^{n}$ es equiprobable, la cadena aceptada es uniforme sobre $S_n$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figuras/app_sesgo.png}
+\caption{Pestaña de sesgo modular: $256 = 2 \cdot 94 + 68$, preimágenes sin y con rechazo, histogramas de $10^{5}$ bytes y decisión chi-cuadrado.}\label{fig:app}
+\end{figure}
+
+\section{Verificación}
+
+El banco de 34 pruebas automatizadas (\codigo{pytest}) incluye al menos una prueba por proposición y alcanza, en la ejecución final con PostgreSQL, el 100\,\% de cobertura de sentencias y ramas del núcleo (175 sentencias y 86 ramas); sin PostgreSQL se aprueban 32 y se omiten 2. El primer caso que se ejecuta es el ejemplo mínimo ($N = 72$). El conteo se compara con la enumeración exhaustiva por la Proposición~\ref{prop:biyeccion} para $n = 1, \dots, 4$, y las preimágenes calculadas con la fórmula se comparan con un recorrido de los 256 bytes. Los casos de borde incluyen $|K| > n$ ($N = 0$), $n = 1000$ ($N$ de 1974 dígitos) y entradas inválidas.
+
+La uniformidad se contrastó con una prueba chi-cuadrado de bondad de ajuste con $10^{6}$ caracteres en total de un alfabeto de 94 símbolos, 93 grados de libertad y $\alpha = 0{,}01$; el valor crítico, aproximado con Wilson-Hilferty, es 127,64 (Tabla~\ref{tab:chi}). La prueba no es una demostración: en esta ejecución no se rechaza la uniformidad del núcleo, coherente con la Proposición~\ref{prop:sesgo}, y $X^{2}$ cambia en cada ejecución.
+
+\begin{table}[t]
+\centering
+\caption{Prueba chi-cuadrado de uniformidad ($t = 94$, $10^{6}$ muestras)}\label{tab:chi}
+\begin{tabular}{@{}lrl@{}}
+\toprule
+Método & $X^{2}$ & Decisión \\
+\midrule
+Con rechazo (núcleo) & 82,16 & No se rechaza \\
+$b \bmod t$ sin rechazo & 26\,915,54 & Se rechaza \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Resultados y discusión}
+
+La Fig.~\ref{fig:curva} muestra $H$ en función de $n$. Sin clases obligatorias, $H = n \log_2 q$ es una recta. Con las cuatro clases obligatorias, la curva queda apenas por debajo de la del alfabeto completo, y la diferencia tiende a cero porque la fracción de cadenas descartadas disminuye al crecer $n$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\columnwidth, height=5.2cm,
+  xlabel={Longitud $n$}, ylabel={$H$ (bits)},
+  xmin=4, xmax=32, ymin=0, ymax=220,
+  xtick={4,8,...,32}, ytick={0,40,...,200},
+  grid=major, grid style={gray!25},
+  legend pos=north west, legend cell align=left, legend style={font=\scriptsize},
+  tick label style={font=\scriptsize}, label style={font=\footnotesize},
+  /pgf/number format/use comma]
+\addplot[thick, color=orange!80!black, mark=o, mark size=1.4pt] coordinates {(4,18.8018) (8,37.6035) (12,56.4053) (16,75.207) (20,94.0088) (24,112.8106) (28,131.6123) (32,150.4141)};
+\addlegendentry{$q = 26$}
+\addplot[thick, color=gray, mark=square, mark size=1.2pt] coordinates {(4,23.8168) (8,47.6336) (12,71.4504) (16,95.2671) (20,119.0839) (24,142.9007) (28,166.7175) (32,190.5343)};
+\addlegendentry{$q = 62$}
+\addplot[thick, color=blue!60!black, mark=triangle, mark size=1.6pt] coordinates {(4,26.2184) (8,52.4367) (12,78.6551) (16,104.8734) (20,131.0918) (24,157.3101) (28,183.5285) (32,209.7468)};
+\addlegendentry{$q = 94$}
+\addplot[thick, dashed, color=red!70!black, mark=*, mark size=1pt] coordinates {(4,22.3078) (8,51.3183) (12,78.1401) (16,104.5925) (20,130.9259) (24,157.2084) (28,183.4649) (32,209.7068)};
+\addlegendentry{$q = 94$, 4 obligatorias}
+\end{axis}
+\end{tikzpicture}
+\caption{Entropía en función de la longitud para cuatro configuraciones.}\label{fig:curva}
+\end{figure}
+
+La Tabla~\ref{tab:tiempos} aplica la Proposición~\ref{prop:esperanza} con $q = 94$ y las cuatro clases obligatorias. Sin restricciones, cada dos caracteres más multiplican el espacio y el tiempo máximo exactamente por $94^{2} = 8836$, y el tiempo esperado por $(94^{n+2}+1)/(94^{n}+1) \approx 8836$; con clases obligatorias el factor también es aproximado y se acerca a 8836 al crecer $n$.
+
+\begin{table}[t]
+\centering
+\caption{Tiempo esperado $E[T] = (N+1)/(2r)$, $q = 94$, cuatro clases obligatorias}\label{tab:tiempos}
+\footnotesize
+\begin{tabular}{@{}rrll@{}}
+\toprule
+$n$ & $H$ (bits) & $r = 10^{4}$ & $r = 10^{11}$ \\
+\midrule
+6 & 37,45 & 108,85 días & 0,94 s \\
+8 & 51,32 & 4448,46 años & 3,90 horas \\
+10 & 64,81 & $5{,}12 \times 10^{7}$ años & 5,12 años \\
+12 & 78,14 & $5{,}28 \times 10^{11}$ años & 52\,770,45 años \\
+16 & 104,59 & $4{,}85 \times 10^{19}$ años & $4{,}85 \times 10^{12}$ años \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Del análisis se desprenden cuatro observaciones:
+\begin{enumerate}
+  \item \emph{Las reglas de composición reducen el espacio.} Con $n = 12$ y las cuatro clases obligatorias, solo el 69,98\,\% de las cadenas de $A^{12}$ son válidas; usar $q^{n}$ sobrestimaría $N$ en un 43\,\%.
+  \item \emph{En los casos estudiados, la longitud pesa más que obligar clases.} Con $n = 12$ y $q = 94$, obligar las cuatro clases cuesta 0,51 bits frente a solo permitirlas, mientras que un carácter más sin restricciones aporta $\log_2 94 \approx 6{,}55$ bits. Es coherente con priorizar la longitud \cite{nist2025}, aunque depende de la configuración.
+  \item \emph{El sesgo modular es pequeño pero detectable.} La pérdida de min-entropía de 0,14 bits por carácter parece menor, pero en la ejecución reportada la prueba chi-cuadrado rechaza la uniformidad de $b \bmod t$; el rechazo elimina el sesgo a un costo medio de 1,36 bytes por carácter.
+  \item \emph{El conteo no recorre las $N$ contraseñas.} El número de términos depende de las clases obligatorias y el costo aritmético, del tamaño de los enteros: para $n = 1000$ (1974 dígitos), contar tarda unos 0,07~ms, analizar unos 0,73~ms y generar unos 1,7~ms en el equipo usado.
+\end{enumerate}
+
+\section{Conclusiones}
+
+El principio de inclusión-exclusión cuenta con exactitud las contraseñas que cumplen reglas de composición, y la suma de Gauss da el tiempo esperado de búsqueda exhaustiva. La división euclidiana explica por qué $b \bmod t$ es sesgado cuando $t \nmid 256$ y justifica el muestreo por rechazo que hace uniforme al generador; la biyección en base $q$, demostrada por inducción, permite verificar el conteo de forma independiente. La implementación con enteros exactos preserva $N$ de extremo a extremo, y la verificación combina pruebas por proposición, enumeración y una prueba estadística. Los resultados suponen una fuente aleatoria uniforme y no consideran el comportamiento humano ni los límites de intentos de los sistemas reales. Como trabajo futuro se plantea el conteo sin repetición de caracteres y el análisis de políticas con longitud variable.
+
+\section*{Disponibilidad del código}
+El código, las pruebas, las evidencias y el manual están en el repositorio \url{https://github.com/WalterOr2/proyecto-MD-combinatoria} (rama \codigo{main}). Las pruebas se ejecutan con \codigo{python -m pytest tests -v -{}-cov=src -{}-cov-branch}.
+
+\printbibliography
+
+\end{document}

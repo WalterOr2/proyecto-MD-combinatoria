@@ -21,6 +21,6 @@ Proyecto integrador de Matemática Discreta I (ESPOCH, FIE, Ingeniería de Softw
 ## Secciones del manual
 
 - [Instalación](instalacion): requisitos y pasos en Windows y Linux.
-- [Uso](uso): cómo utilizar cada pestaña de la aplicación.
+- [Uso](uso): cómo utilizar cada sección de la aplicación.
 - [Fundamento matemático](matematica): cómo interpretar los resultados.
 - [Pruebas](pruebas): comando único, organización de las pruebas y verificaciones.

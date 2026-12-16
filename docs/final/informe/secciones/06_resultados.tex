@@ -1,0 +1,125 @@
+% =====================================================================
+%  6. Resultados y análisis
+% =====================================================================
+\section{Resultados y análisis}\label{sec:resultados}
+
+\subsection{Funcionamiento de la aplicación}
+
+La Figura~\ref{fig:app} muestra las cuatro pestañas principales con el caso principal del informe ($n = 12$, cuatro clases obligatorias) y la Figura~\ref{fig:historial_app}, el historial con varios escenarios guardados. Todas las cifras que aparecen en pantalla provienen del núcleo a través de la API.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\linewidth}\centering
+\includegraphics[width=\linewidth]{figuras/app_generador.png}
+\caption{Generador: contraseña, $H$ y proporción válida $N/q^{n}$}\label{fig:app_generador}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\linewidth}\centering
+\includegraphics[width=\linewidth]{figuras/app_calculo.png}
+\caption{Calculadora: $N = 3{,}33 \times 10^{23}$, $H = 78{,}14$ bits y $E[T]$ con $r = 10^{11}$}\label{fig:app_calculo}
+\end{subfigure}
+
+\vspace{0.3cm}
+\begin{subfigure}[t]{0.49\linewidth}\centering
+\includegraphics[width=\linewidth]{figuras/app_inclusion.png}
+\caption{Inclusión-exclusión: los 16 términos de la suma}\label{fig:app_inclusion}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\linewidth}\centering
+\includegraphics[width=\linewidth]{figuras/app_sesgo_historial.png}
+\caption{Sesgo modular: $256 = 2 \cdot 94 + 68$, límite 188 y chi-cuadrado con $10^{5}$ bytes}\label{fig:app_sesgo}
+\end{subfigure}
+\caption{Pestañas principales de la aplicación (tema claro)}\label{fig:app}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{figuras/app_historial.png}
+\caption{Historial en PostgreSQL: comparación de escenarios guardados (8 minúsculas; 12 caracteres sin y con clases obligatorias; 16 caracteres)}\label{fig:historial_app}
+\end{figure}
+
+\subsection{Entropía en función de la longitud}
+
+La Figura~\ref{fig:curva} grafica $H$ para cuatro configuraciones con los valores que devuelve el núcleo. Sin clases obligatorias, $H = n \log_2 q$ es una recta cuya pendiente son los bits por carácter. Con las cuatro clases obligatorias la curva queda ligeramente por debajo de la del alfabeto completo, y la diferencia tiende a cero al crecer $n$, porque la fracción de cadenas descartadas disminuye.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.8\linewidth, height=5.8cm,
+  xlabel={Longitud $n$}, ylabel={Entropía $H$ (bits)},
+  xmin=4, xmax=32, ymin=0, ymax=220,
+  xtick={4,8,...,32}, ytick={0,40,80,...,200},
+  grid=major, grid style={gray!25},
+  legend pos=north west, legend cell align=left, legend style={font=\footnotesize, draw=grisborde},
+  tick label style={font=\footnotesize}, label style={font=\small},
+  /pgf/number format/use comma]
+\addplot[thick, color=acento, mark=o, mark size=1.6pt] coordinates {(4,18.8018) (8,37.6035) (12,56.4053) (16,75.207) (20,94.0088) (24,112.8106) (28,131.6123) (32,150.4141)};
+\addlegendentry{Minúsculas ($q = 26$)}
+\addplot[thick, color=gray, mark=square, mark size=1.4pt] coordinates {(4,23.8168) (8,47.6336) (12,71.4504) (16,95.2671) (20,119.0839) (24,142.9007) (28,166.7175) (32,190.5343)};
+\addlegendentry{Alfanumérico ($q = 62$)}
+\addplot[thick, color=azulinst, mark=triangle, mark size=1.8pt] coordinates {(4,26.2184) (8,52.4367) (12,78.6551) (16,104.8734) (20,131.0918) (24,157.3101) (28,183.5285) (32,209.7468)};
+\addlegendentry{ASCII imprimible ($q = 94$)}
+\addplot[thick, dashed, color=red!70!black, mark=*, mark size=1.2pt] coordinates {(4,22.3078) (8,51.3183) (12,78.1401) (16,104.5925) (20,130.9259) (24,157.2084) (28,183.4649) (32,209.7068)};
+\addlegendentry{$q = 94$ con 4 clases obligatorias}
+\addplot[densely dotted, gray] coordinates {(4,80) (32,80)};
+\addplot[densely dotted, gray] coordinates {(4,128) (32,128)};
+\node[font=\scriptsize, gray, anchor=south east] at (axis cs:32,80) {80 bits};
+\node[font=\scriptsize, gray, anchor=south east] at (axis cs:32,128) {128 bits};
+\end{axis}
+\end{tikzpicture}
+\caption{Entropía en función de la longitud para cuatro configuraciones}\label{fig:curva}
+\end{figure}
+
+\subsection{Tiempos esperados frente a los perfiles de atacante}
+
+La Tabla~\ref{tab:tiempos} aplica la Proposición~\ref{prop:esperanza} al alfabeto de 94 símbolos con las cuatro clases obligatorias. Sin clases obligatorias, $N = 94^{n}$: cada dos caracteres adicionales multiplican el espacio y el tiempo máximo $N/r$ exactamente por $94^{2} = 8836$, y el tiempo esperado por $\frac{94^{n+2}+1}{94^{n}+1} \approx 8836$. Con clases obligatorias el factor también es aproximado (por ejemplo, de $n = 6$ a $n = 8$ es mayor) y se acerca a 8836 al crecer $n$.
+
+\begin{table}[H]
+\centering
+\caption{Tiempo esperado $E[T] = (N+1)/(2r)$ con $q = 94$ y las cuatro clases obligatorias}\label{tab:tiempos}
+\footnotesize
+\begin{tabular}{@{}r r l l l l@{}}
+\toprule
+$n$ & $H$ (bits) & \makecell[l]{Online limitado\\$r = 10$} & \makecell[l]{Offline lento\\$r = 10^{4}$} & \makecell[l]{Offline rápido\\$r = 10^{11}$} & \makecell[l]{Clúster\\$r = 10^{13}$} \\
+\midrule
+6 & 37,45 & 298,02 años & 108,85 días & 0,94 s & 0,0094 s \\
+8 & 51,32 & $4{,}45 \times 10^{6}$ años & 4448,46 años & 3,90 horas & 2,34 minutos \\
+10 & 64,81 & $5{,}12 \times 10^{10}$ años & $5{,}12 \times 10^{7}$ años & 5,12 años & 18,71 días \\
+12 & 78,14 & $5{,}28 \times 10^{14}$ años & $5{,}28 \times 10^{11}$ años & 52\,770,45 años & 527,70 años \\
+16 & 104,59 & $4{,}85 \times 10^{22}$ años & $4{,}85 \times 10^{19}$ años & $4{,}85 \times 10^{12}$ años & $4{,}85 \times 10^{10}$ años \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Rendimiento del núcleo}
+
+La Tabla~\ref{tab:rendimiento} muestra el tiempo real de ejecución del código (no el tiempo teórico de un ataque), promediado en 200 ejecuciones por celda con \codigo{scripts/medir\_rendimiento.py}. Las cifras dependen del equipo; todas provienen de una misma ejecución del 15 de diciembre de 2026 en un procesador Intel Xeon de 2,30~GHz (4 núcleos), 15~GB de RAM, Linux (Ubuntu 24.04) y Python 3.13.
+
+\begin{table}[H]
+\centering
+\caption{Tiempo medio de ejecución en milisegundos}\label{tab:rendimiento}
+\small
+\begin{tabular}{@{}r r r r r r@{}}
+\toprule
+$n$ & $|K|$ & Dígitos de $N$ & \codigo{contar} & \codigo{analizar} & \codigo{generar} \\
+\midrule
+8 & 0 & 16 & 0,0009 & 0,0092 & 0,0186 \\
+12 & 4 & 24 & 0,0048 & 0,0251 & 0,0357 \\
+64 & 4 & 127 & 0,0064 & 0,0325 & 0,1125 \\
+256 & 4 & 506 & 0,0113 & 0,0721 & 0,4294 \\
+1000 & 4 & 1974 & 0,0728 & 0,7271 & 1,6943 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Análisis crítico}
+
+\begin{enumerate}[itemsep=2pt]
+  \item \textbf{En los casos estudiados, la longitud pesa más que obligar clases.} Pasar de $n = 8$ solo con minúsculas a $n = 12$ con las cuatro clases eleva la entropía de 37,60 a 78,14 bits. Con $n = 12$ y $q = 94$, obligar las cuatro clases cuesta 0,51 bits frente a solo permitirlas (78,14 frente a 78,66 bits), mientras que añadir un carácter sin restricciones aporta $\log_2 94 \approx 6{,}55$ bits (con restricciones el aumento es parecido, pero no idéntico). Esto es coherente con la recomendación de priorizar la longitud \parencite{nist2025}, aunque la comparación depende de la configuración: ampliar el alfabeto también aumenta la entropía.
+  \item \textbf{Las reglas de composición reducen el espacio.} Con $n = 12$ y las cuatro clases obligatorias, solo el 69,98\,\% de las cadenas de $A^{12}$ son válidas. Usar $q^{n}$ sobrestimaría $N$ en un 43\,\%.
+  \item \textbf{El sesgo modular es pequeño pero real y detectable.} La pérdida de min-entropía de 0,14 bits por carácter parece menor, pero en la ejecución reportada con $10^{6}$ muestras la prueba chi-cuadrado rechaza la hipótesis de uniformidad de $b \bmod t$. El rechazo elimina el sesgo (Proposición~\ref{prop:sesgo}) a un costo medio de $256/188 \approx 1{,}36$ bytes por carácter.
+  \item \textbf{El conteo evita recorrer las $N$ contraseñas posibles.} El número de términos depende de las clases obligatorias ($2^{|K|} \le 16$), mientras que el costo de la aritmética aumenta con el tamaño de los enteros: contar para $n = 1000$ (1974 dígitos) tarda unos 0,07~ms, analizar el escenario completo unos 0,73~ms y generar una contraseña unos 1,7~ms.
+\end{enumerate}
+
+\subsection{Comportamiento ante casos extremos}
+
+Si $|K| > n$, el sistema devuelve $N = 0$, informa que la configuración es imposible y no genera ni muestra entropía, porque $H$ no está definida. Con $n = 1000$, $N$ se calcula, se transmite y se guarda con sus 1974 dígitos exactos. En la teoría, con $t = 1$ o $t = 256$ el residuo es $\rho = 0$ y no hay rechazo (Proposición~\ref{prop:sesgo}\,(b)). En el código, \codigo{indice\_uniforme} admite $1 \le t \le 256$ y \codigo{analizar\_sesgo} admite $2 \le t \le 256$ (con $t = 300$ la API responde 400). La aplicación usa las cuatro clases predefinidas, así que el alfabeto nunca supera 94 símbolos y un byte siempre alcanza; no admite alfabetos arbitrarios. Si PostgreSQL está apagado o las credenciales son erróneas, la API responde 503 en el historial y el resto de la aplicación sigue funcionando.

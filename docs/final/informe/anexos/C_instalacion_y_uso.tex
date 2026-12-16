@@ -1,0 +1,44 @@
+% =====================================================================
+%  Anexo C. Manual de instalación y uso
+% =====================================================================
+\section{Manual de instalación y uso}\label{anx:instalacion}
+
+\subsection{Requisitos}
+Windows 10 u 11 con Python 3.12 o superior (marcando «Add python.exe to PATH» al instalar), Git y, de forma opcional para el historial, PostgreSQL 16 o superior. Node.js solo se necesita para el manual en Docusaurus.
+
+\subsection{Instalación}
+En PowerShell, desde la carpeta donde se guardará el proyecto:
+\begin{lstlisting}[language=bash,numbers=none]
+git clone https://github.com/WalterOr2/proyecto-MD-combinatoria.git
+cd proyecto-MD-combinatoria
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+\end{lstlisting}
+
+\subsection{Pruebas y ejecución}
+\begin{lstlisting}[language=bash,numbers=none]
+python -m pytest tests -v --cov=src --cov-branch --cov-report=term-missing
+python -m uvicorn src.main:app --reload      # abrir http://localhost:8000
+\end{lstlisting}
+Sin PostgreSQL el resultado es 32 pruebas aprobadas y 2 omitidas; la primera prueba que se ejecuta es el ejemplo mínimo de 72 contraseñas.
+
+\needspace{10\baselineskip}
+\subsection{Historial con PostgreSQL (opcional)}
+En SQL Shell (psql), como usuario \codigo{postgres}:
+\begin{lstlisting}[language=SQL,numbers=none]
+CREATE USER md_app WITH PASSWORD 'CONTRASENA_ELEGIDA';
+CREATE DATABASE md_contrasenas OWNER md_app;
+\end{lstlisting}
+Luego se copia \codigo{.env.example} como \codigo{.env} y se escribe la cadena de conexión:
+\begin{lstlisting}[language={},numbers=none]
+DATABASE_URL=postgresql://md_app:CONTRASENA_ELEGIDA@localhost:5432/md_contrasenas
+\end{lstlisting}
+La tabla \codigo{historial} se crea sola en el primer uso. Con la base configurada, el banco de pruebas da 34 aprobadas. El archivo \codigo{.env} no se sube al repositorio.
+
+\subsection{Uso de la aplicación}
+La aplicación tiene un panel fijo de \emph{escenario} (longitud, cada clase como no usada, permitida u obligatoria, y perfil de atacante) y cinco pestañas: \emph{generador} (contraseña y entropía), \emph{calculadora} ($q$, $q^{n}$, $N$, $H$ y tiempo esperado), \emph{inclusión-exclusión} (cada término de la suma), \emph{sesgo modular} (división euclidiana, preimágenes, límite de rechazo y chi-cuadrado) e \emph{historial} (escenarios guardados). Tiene tema claro y oscuro.
+
+El manual completo está en \codigo{docs-site/} y la guía detallada para Windows, en \codigo{INSTALACION\_WINDOWS.md}.
+
+\textbf{Entorno de las evidencias.} Las pruebas, la cobertura, la prueba chi-cuadrado y las mediciones de rendimiento del 15 de diciembre de 2026 se ejecutaron en un equipo con procesador Intel Xeon de 2,30~GHz (4 núcleos), 15~GB de RAM, Linux x86\_64 (Ubuntu 24.04), Python 3.13.18 y PostgreSQL 16.15; las salidas completas, con la fecha y el equipo, están en \codigo{docs/evidencias/}.

@@ -1,5 +1,7 @@
 # Parte del Desarrollador de Algoritmos
 
+> Documento de la Fase 4. En la simplificación final cambiaron algunos nombres de funciones y se quitó `demo.py`; la versión vigente está en `README.md` y `REGISTRO_CAMBIOS.md`.
+
 **Proyecto:** Generador de contraseñas y calculadora de fuerza bruta  
 **Asignatura:** Matemática Discreta I, ESPOCH  
 **Responsable:** José Gómez  

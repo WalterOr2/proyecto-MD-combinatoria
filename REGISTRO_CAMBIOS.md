@@ -4,7 +4,34 @@ Proyecto: Generador de contraseñas y calculadora de fuerza bruta — Matemátic
 Versión: Fase II completa (12/12/2026). Base de comparación: estado anterior del proyecto
 (núcleo de la Fase 4, API, interfaz de 5 pestañas y Unidad 5).
 
-## Resumen
+## Validaciones de entrada (15/12/2026)
+
+- `indice_uniforme(t)` exige un entero 1 ≤ t ≤ 256 (antes, con t ≥ 257, el bucle no terminaba).
+- Nueva `leer_velocidad`: la velocidad que no es un número, NaN, infinito o ≤ 0 da `ValueError`
+  (400 en la API) en vez de un error 500; `analizar` la valida también cuando N = 0.
+- Pruebas de regresión: 34 en total (32 aprobadas y 2 omitidas sin PostgreSQL).
+
+## Simplificación final (14/12/2026)
+
+Se redujo el código de unas 6300 a unas 1350 líneas para que cada integrante pueda explicarlo.
+Se conserva toda la matemática del modelo (Proposiciones 1 a 4) y la Unidad 5.
+
+| Parte | Antes (líneas) | Después (líneas) | Cambio |
+|---|---:|---:|---|
+| `src/nucleo.py` | 935 | 310 | Solo conteo, generación, Unidad 5, biyección, entropía y tiempos |
+| `src/main.py` | 247 | 72 | 6 rutas en lugar de 15 |
+| `src/database.py` + `tablas.sql` | 193 | 76 | Tabla `historial`: guardar y listar |
+| `src/frontend/` | 3646 | 587 | 5 pestañas con el mismo estilo de terminal y tema claro/oscuro, sin animaciones |
+| `tests/` | 1047 | 243 | 34 pruebas; 100 % de cobertura del núcleo |
+| `scripts/`, `demo.py` | 185 | 59 | Se quitó `demo.py` |
+
+Se quitaron: comparador de escenarios, curva de entropía, enumeración visual de cadenas, simulación
+byte por byte, clases personalizadas, eliminación de experimentos y `contar_frases`.
+La tabla de PostgreSQL ahora se llama `historial` (la anterior, `experimentos`, ya no se usa).
+
+## Historial anterior: Fase II completa
+
+### Resumen
 
 | Área | Archivos | Tipo |
 |---|---|---|

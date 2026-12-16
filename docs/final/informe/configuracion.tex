@@ -1,0 +1,150 @@
+% =====================================================================
+%  Configuración del documento (formato exigido por el instructivo §8.1)
+%  Times 12 (TeX Gyre Termes, mismas medidas que Times New Roman) · interlineado 1,5 · justificado · A4
+%  Márgenes: sup. 2,5 cm · inf. 2,5 cm · izq. 3 cm · der. 2,5 cm
+% =====================================================================
+
+% ---- Idioma y codificación ------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-tabla,es-nodecimaldot,es-noshorthands]{babel}
+\usepackage{csquotes}
+
+% ---- Tipografía: Times (texto y matemáticas) ------------------------
+\usepackage{amsmath,amsthm,mathtools}   % antes de newtxmath
+\usepackage{newtxtext}
+\usepackage{newtxmath}
+\usepackage[scaled=0.85]{beramono}   % monoespaciada para el código
+\usepackage{icomma}                  % coma decimal en modo matemático: 6,17
+\usepackage{microtype}
+
+% ---- Página --------------------------------------------------------
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=3cm,right=2.5cm,headheight=15pt]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\usepackage{ragged2e}               % texto justificado (por defecto en LaTeX)
+
+% ---- Matemáticas ----------------------------------------------------
+\usepackage{bm}
+
+% ---- Tablas, figuras y color ---------------------------------------
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,longtable,array,multirow,makecell}
+\usepackage[table]{xcolor}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf,labelsep=period,justification=centering]{caption}
+\usepackage{subcaption}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% ---- Colores institucionales sobrios --------------------------------
+\definecolor{azulinst}{HTML}{1F3A5F}
+\definecolor{grisclaro}{HTML}{F2F4F7}
+\definecolor{grisborde}{HTML}{C9CED6}
+\definecolor{acento}{HTML}{B8860B}
+
+% ---- Encabezados y pies -------------------------------------------
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{azulinst}Matemática Discreta I}
+\fancyhead[R]{\small\color{azulinst}Generador de contraseñas y calculadora de fuerza bruta}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% ---- Títulos de sección --------------------------------------------
+\usepackage{titlesec}
+\titleformat{\section}{\Large\bfseries\color{azulinst}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{azulinst}}{\thesubsection.}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection.}{0.6em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+% ---- Listas -------------------------------------------------------
+\usepackage{needspace}
+\usepackage{pdfpages}   % artículo IEEE dentro del informe (sección 9)
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+
+% ---- Teoremas (definiciones, proposiciones, demostraciones) --------
+\theoremstyle{definition}
+\newtheorem{definicion}{Definición}
+\newtheorem{ejemplo}{Ejemplo}
+\theoremstyle{plain}
+\newtheorem{proposicion}{Proposición}
+\newtheorem{corolario}{Corolario}[proposicion]
+\newtheorem{lema}{Lema}
+\theoremstyle{remark}
+\newtheorem*{observacion}{Observación}
+\renewcommand{\qedsymbol}{$\blacksquare$}
+\addto\captionsspanish{\renewcommand{\proofname}{Demostración}}
+
+% ---- Pseudocódigo ---------------------------------------------------
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\floatname{algorithm}{Algoritmo}
+\addto\captionsspanish{\renewcommand{\listalgorithmname}{Índice de algoritmos}}
+\algrenewcommand\algorithmicrequire{\textbf{Entrada:}}
+\algrenewcommand\algorithmicensure{\textbf{Salida:}}
+\algrenewcommand\algorithmicfunction{\textbf{función}}
+\algrenewcommand\algorithmicreturn{\textbf{devolver}}
+\algrenewcommand\algorithmicif{\textbf{si}}
+\algrenewcommand\algorithmicthen{\textbf{entonces}}
+\algrenewcommand\algorithmicelse{\textbf{si no}}
+\algrenewcommand\algorithmicfor{\textbf{para}}
+\algrenewcommand\algorithmicforall{\textbf{para cada}}
+\algrenewcommand\algorithmicdo{\textbf{hacer}}
+\algrenewcommand\algorithmicwhile{\textbf{mientras}}
+\algrenewcommand\algorithmicrepeat{\textbf{repetir}}
+\algrenewcommand\algorithmicuntil{\textbf{hasta que}}
+
+% ---- Código fuente (fuente monoespaciada, §8.1) --------------------
+\usepackage{listings}
+\lstdefinestyle{proyecto}{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize\setstretch{1.0},
+  keywordstyle=\color{azulinst}\bfseries,
+  commentstyle=\color{gray}\itshape,
+  stringstyle=\color{acento},
+  numbers=left, numberstyle=\tiny\color{gray}, numbersep=6pt,
+  frame=single, rulecolor=\color{grisborde}, backgroundcolor=\color{grisclaro},
+  breaklines=true, showstringspaces=false, columns=fullflexible, keepspaces=true,
+  xleftmargin=1.2em, framexleftmargin=1.2em, aboveskip=6pt, belowskip=6pt,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+           {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {¿}{{?`}}1 {¡}{{!`}}1
+           {→}{{$\rightarrow$}}2 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1
+           {Σ}{{$\Sigma$}}1 {⊆}{{$\subseteq$}}1 {ℓ}{{$\ell$}}1 {·}{{$\cdot$}}1 {ρ}{{$\rho$}}1
+}
+\lstset{style=proyecto}
+\renewcommand{\lstlistingname}{Código}
+\renewcommand{\lstlistlistingname}{Índice de fragmentos de código}
+
+% ---- Bibliografía APA 7 --------------------------------------------
+\usepackage[style=apa,backend=biber]{biblatex}
+\addbibresource{referencias.bib}
+
+% ---- Hipervínculos (al final) --------------------------------------
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\urlstyle{same}
+
+% ---- Macros del proyecto -------------------------------------------
+\newcommand{\pendiente}[1]{\textcolor{red}{\textbf{[PENDIENTE: #1]}}}
+\newcommand{\guionbajo}{\textunderscore\allowbreak}
+\newcommand{\codigo}[1]{{\ttfamily\let\_\guionbajo #1}}
+\newcommand{\Zn}[1]{\mathbb{Z}_{#1}}
+\DeclareMathOperator{\modop}{mod}
+% --- Datos de entrega (se cambian solo aquí) ---
+\newcommand{\numerolinea}{\pendiente{número de línea temática}}  % p. ej. \newcommand{\numerolinea}{07}
+\newcommand{\fechaentrega}{15 de diciembre de 2026}
+\newcommand{\repo}{\url{https://github.com/WalterOr2/proyecto-MD-combinatoria}}
+
+% Caja para notas destacadas
+\newcommand{\cajanota}[1]{%
+  \begin{center}\fcolorbox{grisborde}{grisclaro}{\parbox{0.92\linewidth}{\small #1}}\end{center}}

@@ -63,18 +63,14 @@ pip install -r requirements.txt
 ## 3. Ejecutar las pruebas (un solo comando)
 
 ```powershell
-python -m pytest tests -v --cov=src.nucleo --cov-branch --cov-report=term-missing
+python -m pytest tests -v --cov=src --cov-branch --cov-report=term-missing
 ```
 
-Resultado esperado sin PostgreSQL: **118 passed, 2 skipped** y cobertura de `src/nucleo.py` del **100 %**.
-Las 2 omitidas son las del historial; con PostgreSQL configurado (paso 5) salen **120 passed**.
+Resultado esperado sin PostgreSQL: **32 passed, 2 skipped** y cobertura de `src/nucleo.py` del **100 %**.
+Las 2 omitidas son las del historial; con PostgreSQL configurado (paso 5) salen **34 passed**.
 Puede aparecer 1 aviso `StarletteDeprecationWarning`: viene de la biblioteca FastAPI, no del proyecto.
 
 Verificaciones adicionales:
-
-```powershell
-python demo.py
-```
 
 ```powershell
 python scripts/prueba_chi_cuadrado.py
@@ -93,7 +89,7 @@ python -m uvicorn src.main:app --reload
 Abrir en el navegador: **http://localhost:8000**. La documentación automática de la API está en
 **http://localhost:8000/docs**. Para detener el servidor: `Ctrl + C`.
 
-Sin PostgreSQL funcionan todas las pestañas excepto **Historial**, que muestra un aviso.
+Sin PostgreSQL funciona toda la página excepto la sección **Historial**, que muestra un aviso.
 
 ## 5. Configurar PostgreSQL (para el historial)
 
@@ -123,7 +119,7 @@ notepad .env
 DATABASE_URL=postgresql://md_app:elija_una_contrasena@localhost:5432/md_contrasenas
 ```
 
-La tabla `experimentos` se crea sola la primera vez que se usa el historial (archivo `database/tablas.sql`).
+La tabla `historial` se crea sola la primera vez que se usa el historial (archivo `database/tablas.sql`).
 El archivo `.env` está en `.gitignore`: **nunca** se sube a GitHub.
 
 Comprobar que el servicio está iniciado (si dice `Stopped`, iniciarlo desde «Servicios» de Windows):

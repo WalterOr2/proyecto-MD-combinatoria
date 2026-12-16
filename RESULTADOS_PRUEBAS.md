@@ -1,123 +1,97 @@
 # Resultados de las pruebas
 
 Proyecto: Generador de contraseñas y calculadora de fuerza bruta — Matemática Discreta I, ESPOCH.
-Fecha de ejecución: 12/12/2026. Entorno de pruebas: Linux x86_64, Python 3.13.18, PostgreSQL 16.
-Bibliotecas: fastapi 0.168, uvicorn 0.56, psycopg2-binary 2.9.13, pytest 9.2, pytest-cov 7.1, httpx 0.29.
-
-> Estos resultados se obtuvieron en el entorno de pruebas. Antes de usarlos en el informe, cada
-> integrante debe repetir los comandos en su computadora con Windows y sustituir las cifras de
-> rendimiento (que dependen del equipo) por las suyas. Los conteos de pruebas y los valores
-> matemáticos deben coincidir exactamente.
+Fecha de ejecución: 15/12/2026. Equipo: Intel Xeon @ 2.30 GHz (4 núcleos), 15 GB de RAM,
+Linux x86_64 (Ubuntu 24.04), Python 3.13.18, PostgreSQL 16.15.
+Las cifras de rendimiento dependen del equipo; los conteos y valores matemáticos deben coincidir exactamente.
 
 ## 1. Banco automatizado (un solo comando)
 
 ```powershell
-python -m pytest tests -v --cov=src.nucleo --cov-branch --cov-report=term-missing
+python -m pytest tests -v --cov=src --cov-branch --cov-report=term-missing
 ```
+
+El primer caso que se ejecuta es `test_ejemplo_minimo_72_con_clases_pequenas` (el ejemplo del
+anteproyecto): pytest recorre los archivos en orden alfabético y `test_nucleo.py` va antes que
+`test_web_api.py`. Se comprueba con `python -m pytest tests --collect-only -q`.
 
 | Escenario | Resultado |
 |---|---|
-| Sin PostgreSQL (sin `.env`) | **118 passed, 2 skipped**, 1 aviso externo |
-| Con PostgreSQL configurado | **120 passed**, 1 aviso externo |
-| Cobertura de `src/nucleo.py` | **100 %** (463 sentencias, 230 ramas, 0 sin cubrir) |
+| Sin PostgreSQL (sin `.env`) | **32 passed, 2 skipped** |
+| Con PostgreSQL configurado | **34 passed** |
+| Cobertura de `src/nucleo.py` | **100 %** (175 sentencias, 86 ramas) |
+| Cobertura de todo `src/` con PostgreSQL | **100 %** (253 sentencias, 88 ramas) |
 
-El aviso es `StarletteDeprecationWarning` de la biblioteca FastAPI/Starlette; no proviene del proyecto.
-Las 2 omitidas sin PostgreSQL son las del historial
-(`test_guardar_listar_y_eliminar_conserva_exactitud` y `test_guardar_configuracion_imposible`).
+| Archivo | Pruebas |
+|---|---:|
+| `tests/test_nucleo.py` | 25 |
+| `tests/test_web_api.py` | 9 (2 requieren PostgreSQL) |
+| **Total** | **34** |
 
-### Pruebas por archivo
+## 2. Contraste con el cálculo manual
 
-| Archivo | Pruebas | Estado | Origen |
-|---|---:|---|---|
-| `tests/test_nucleo.py` | 47 | todas pasan | conservadas sin cambios |
-| `tests/test_unidad5.py` | 12 | todas pasan | conservadas sin cambios |
-| `tests/test_web_api.py` | 14 | todas pasan (2 requieren PostgreSQL) | conservadas sin cambios |
-| `tests/test_visualizaciones.py` | 31 | todas pasan | **nuevas** |
-| `tests/test_api_visualizaciones.py` | 16 | todas pasan | **nuevas** (incluye 2 de conexión en Windows) |
-| **Total** | **120** | | 73 originales + 47 nuevas |
-
-Ninguna prueba original se eliminó ni se modificó.
-
-## 2. Contraste con el cálculo manual (D2)
-
-| Caso | Cálculo a mano | Salida del programa | Prueba |
+| Caso | Cálculo a mano | Programa | Prueba |
 |---|---|---|---|
-| Ejemplo mínimo A = {a,b,0,1,!}, n = 3, K = {C1, C2} | 5³ − 3³ − 3³ + 1³ = 125 − 27 − 27 + 1 = 72 | 72 | `test_01_ejemplo_minimo_anteproyecto_72` |
-| Suma acumulada del desglose | 125, 98, 71, 72 | 125, 98, 71, 72 | `test_01_desglose_del_ejemplo_72` |
-| Enumeración de A³ | 72 válidas, 53 descartadas | 72 y 53 | `test_enumeracion_del_ejemplo_72` |
-| Entropía | log₂ 72 ≈ 6,169925 bits | 6,1699 | ídem |
-| Tiempos con r = 1000 | 72/1000 = 0,072 s; 73/2000 = 0,0365 s | 7,20000E-2 y 3,65000E-2 | `test_01_calcular_ejemplo_72` |
-| Sin obligatorias, q = 4, n = 3 | 4³ = 64 | 64 | `test_producto_sin_obligatorias` |
-| 4 clases de 1 carácter, n = 4 | 4! = 24 | 24 | `test_cuatro_clases_en_cuatro_posiciones` |
-| 4 clases obligatorias, n = 3 | 0 (palomar) | 0 | `test_cuatro_clases_en_tres_posiciones` |
-| q = 94, n = 12, 4 obligatorias | 333061772956016262512640 | idéntico | `test_caso_grande_del_matematico` |
-| División euclidiana | 256 = 2·94 + 68 | (2, 68) | `test_01_ejemplo_256_y_94` |
-| Preimágenes de b mod 94 | 68 con 3 y 26 con 2 | 68 y 26 | `test_proposicion_3_caso_94` |
-| Límite y aceptación | 2·94 = 188; 188/256 = 0,734375 | 188; 0,734375 | `test_limites_del_fundamento` |
-| Biyección base 5 | 7 = 0·25 + 1·5 + 2 → "ab0" | "ab0" | `test_proposicion_4_ejemplo_a_mano` |
-| Chi-cuadrado a mano | (2−5)²/5 + (8−5)²/5 = 3,6 | 3,6 | `test_chi_cuadrado_a_mano` |
+| A = {a,b,0,1,!}, n = 3, K = {C1, C2} | 5³ − 3³ − 3³ + 1³ = 72 | 72 | `test_ejemplo_minimo_72_con_clases_pequenas` |
+| Sin obligatorias | 26⁸ y 94¹² | iguales | `test_sin_obligatorias_es_q_a_la_n` |
+| q = 94, n = 12, 4 obligatorias | 333061772956016262512640 | idéntico | `test_cuatro_clases_obligatorias_n_12` |
+| 4 obligatorias, n = 3 | 0 (palomar) | 0 | `test_mas_obligatorias_que_posiciones_da_cero` |
+| Tiempos con N = 100, V = 10 | 10 s y 101/20 = 5,05 s | 10 y 5,05 | `test_tiempos_y_entropia` |
+| División euclidiana | 256 = 2·94 + 68 | (2, 68) | `test_division_y_preimagenes_256_entre_94` |
+| Biyección base 5 | 7 = 0·25 + 1·5 + 2 → "ab0" | "ab0" | `test_biyeccion_base_q` |
+| Chi-cuadrado | (20−10)²/10 + (0−10)²/10 = 20 | 20 | `test_chi_cuadrado` |
 
 ## 3. Una prueba por proposición
 
 | Proposición | Pruebas |
 |---|---|
-| P1 Inclusión-exclusión | `test_proposicion_1_inclusion_exclusion_contra_enumeracion`, `test_proposicion_1_suma_completa_da_cero_sin_atajo`, `test_desglose_coincide_con_conteo_en_casos_variados` |
-| P2 Intentos esperados (N+1)/2 | `test_proposicion_2_media_de_intentos_es_n_mas_1_sobre_2` |
-| P3 División euclidiana y rechazo (U5) | `test_proposicion_3_preimagenes_contra_enumeracion`, `test_proposicion_3_caso_94`, `test_proposicion_3_rechazo_deja_preimagenes_iguales` |
-| P4 Biyección Aⁿ ↔ Z_(qⁿ) (inducción) | `test_proposicion_4_ejemplo_a_mano`, `test_proposicion_4_es_biyectiva_para_varias_longitudes` |
+| P1 Inclusión-exclusión | `test_conteo_coincide_con_enumeracion_exhaustiva` (n = 1…4, todas las cadenas) |
+| P2 Intentos esperados (N+1)/2 | `test_media_de_posiciones_es_n_mas_1_sobre_2` (los 4! órdenes, con Decimal) |
+| P3 División euclidiana y rechazo (U5) | `test_division_y_preimagenes_256_entre_94`, `test_indice_uniforme_nunca_usa_bytes_rechazados` |
+| P4 Biyección Aⁿ ↔ Z_(qⁿ) | `test_biyeccion_base_q` (27 cadenas distintas con "xyz") |
 
-## 4. Casos de borde cubiertos
+## 4. Casos de borde
 
-Longitud 0, 1001, decimal o booleana; conjunto de clases vacío; clases repetidas o que se solapan;
-obligatoria no seleccionada; más clases obligatorias que posiciones (N = 0); velocidad 0, negativa,
-infinita o no numérica; cadena vacía; índice fuera de Z_(qⁿ); t = 1 y t > 256 en la simulación; bytes
-fuera de 0…255; enumeración de más de 1000 cadenas; curva con más de 128 longitudes; PostgreSQL apagado
-(la API responde 503 en el historial y el resto sigue funcionando).
+Longitud 0, 1001 o booleana; sin clases; clases repetidas o desconocidas; obligatoria no
+seleccionada; más obligatorias que posiciones (N = 0); velocidad 0; cadena vacía o con caracteres
+fuera de A; índice fuera de Z_(qⁿ); t fuera de 2…256; n = 1000 (N de 1974 dígitos exactos);
+PostgreSQL apagado o con error de codificación en Windows (la API responde 503).
 
-## 5. Uniformidad (chi-cuadrado)
+Validaciones de entrada (prueba `test_rangos_de_indice_uniforme_y_velocidad` y `test_errores_comprensibles`):
+`indice_uniforme` acepta solo enteros 1 ≤ t ≤ 256 (con t = 257 el bucle de rechazo no terminaría
+porque c = 0); la velocidad se rechaza si es texto no numérico, NaN, infinito o ≤ 0, también cuando
+N = 0. En la API esos errores responden 400; los de esquema (por ejemplo, longitud "doce"), 422.
 
-```powershell
-python scripts/prueba_chi_cuadrado.py
-```
+## 5. Uniformidad (chi-cuadrado, 10⁶ muestras)
 
 ```text
-Alfabeto t = 94 | muestras = 1000000 | grados de libertad = 93
-Valor crítico aproximado (alfa = 0,01): 127.64
-1. elegir_caracter() del núcleo: X^2 = 106.27 -> NO se rechaza uniformidad
-2. b mod t sin rechazo:          X^2 = 26994.85 -> SE RECHAZA uniformidad
+t = 94 | muestras = 1000000 | valor crítico (alfa = 0,01): 127.64
+núcleo con rechazo: X^2 = 82.16 -> no se rechaza la uniformidad
+b mod t sin rechazo: X^2 = 26915.54 -> se rechaza la uniformidad
 ```
 
-El valor de X² del núcleo cambia en cada ejecución (es aleatorio); debe quedar casi siempre por
-debajo de 127,64. El de `b mod t` sin rechazo queda siempre muy por encima.
+Es una prueba estadística, no una demostración: en esta ejecución no se rechaza la hipótesis de
+uniformidad del núcleo y sí la de `b mod t`. El valor del núcleo cambia en cada ejecución.
 
-## 6. Rendimiento real
+## 6. Rendimiento real (milisegundos, promedio de 200 ejecuciones)
 
-```powershell
-python scripts/medir_rendimiento.py
-```
-
-Promedio de 200 ejecuciones por celda, en milisegundos (dependen del equipo):
-
-| n | Obligatorias (k) | Dígitos de N | contar_contrasenas | analizar_escenario | generar_contrasena |
+| n | k | Dígitos de N | contar (ms) | analizar (ms) | generar (ms) |
 |---:|---:|---:|---:|---:|---:|
-| 8 | 0 | 16 | 0.0045 | 0.0568 | 0.0182 |
-| 12 | 0 | 24 | 0.0041 | 0.0606 | 0.0233 |
-| 12 | 2 | 24 | 0.0068 | 0.0841 | 0.0388 |
-| 12 | 4 | 24 | 0.0121 | 0.0966 | 0.0332 |
-| 16 | 4 | 32 | 0.0091 | 0.0677 | 0.035 |
-| 64 | 4 | 127 | 0.0102 | 0.0757 | 0.0885 |
-| 256 | 4 | 506 | 0.0161 | 0.1145 | 0.362 |
-| 1000 | 4 | 1974 | 0.1122 | 0.5534 | 1.2246 |
+| 8 | 0 | 16 | 0.0009 | 0.0092 | 0.0186 |
+| 12 | 4 | 24 | 0.0048 | 0.0251 | 0.0357 |
+| 64 | 4 | 127 | 0.0064 | 0.0325 | 0.1125 |
+| 256 | 4 | 506 | 0.0113 | 0.0721 | 0.4294 |
+| 1000 | 4 | 1974 | 0.0728 | 0.7271 | 1.6943 |
 
-Incluso con n = 1000 (N de 1974 dígitos) el conteo exacto tarda alrededor de 0,1 ms: la suma tiene
-solo 2^k términos (16 con k = 4), cada uno una potencia entera exacta.
+Nota: las salidas de chi-cuadrado y de rendimiento se obtuvieron el mismo día, antes de añadir las
+validaciones de entrada anteriores, que no cambian el algoritmo de rechazo ni las fórmulas.
 
 ## 7. Prueba de la interfaz
 
-Se recorrieron las 6 pestañas en un navegador Chromium sin errores en la consola:
-generador con el ejemplo de 72, calculadora con cálculo en vivo (al cambiar n a 3 aparece N = 0),
-desglose de inclusión-exclusión (N = 5^3 − 3^3 − 3^3 + 1^3 = 72) con las 125 cadenas enumeradas,
-comparador con escala logarítmica y curva de entropía, simulación byte por byte con histogramas
-(X² sin rechazo ≫ 127,64; con rechazo < 127,64), y guardar, listar y eliminar en el historial.
+Se recorrieron las cinco pestañas en Chromium, en tema oscuro y claro y en vista de celular:
+generación (contraseña de 16 caracteres con las 4 clases), calculadora, los 16 términos de
+inclusión-exclusión para n = 12, sesgo para t = 94, 62 y 64 (256 = 2·94 + 68, límite 188),
+guardado y listado del historial con y sin PostgreSQL, y los mensajes de error con n = 0, n = 3,
+sin clases, n = 1000 y t = 300. Sin errores de JavaScript (solo las respuestas 400 esperadas).
 
 Evidencias completas: `docs/evidencias/`.

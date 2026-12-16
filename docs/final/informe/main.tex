@@ -1,0 +1,61 @@
+% =====================================================================
+%  INFORME TÉCNICO FINAL — Proyecto Integrador, Matemática Discreta I
+%  Generador de contraseñas y calculadora de fuerza bruta
+%  Compilar en Overleaf con: pdfLaTeX + Biber (valores por defecto)
+%  Buscar «PENDIENTE» para completar los datos que faltan.
+% =====================================================================
+\documentclass[12pt,a4paper,oneside]{article}
+\input{configuracion}
+
+\begin{document}
+
+% ---------------- Portada (sin numerar) ----------------
+\pagenumbering{Alph}  % la portada no comparte número con la página 1
+\input{portada}
+
+% ---------------- Páginas preliminares (romanas) ----------------
+\pagenumbering{roman}
+\input{secciones/00_resumen}
+
+\clearpage
+{\setstretch{1.15}
+\setcounter{tocdepth}{1}
+\tableofcontents
+}
+\clearpage
+
+% ---------------- Cuerpo del informe (20 a 30 páginas) ----------------
+\pagenumbering{arabic}
+\input{secciones/01_introduccion}
+\input{secciones/02_marco_matematico}
+\input{secciones/03_diseno}
+\input{secciones/04_implementacion}
+\input{secciones/05_verificacion}
+\input{secciones/06_resultados}
+\input{secciones/07_conclusiones}
+
+% ---------------- Referencias ----------------
+\clearpage
+\section{Referencias}
+\begingroup
+\setstretch{1.0}
+\printbibliography[heading=none]
+\endgroup
+
+% ---------------- Artículo técnico (incluido con pdfpages) y reproducibilidad ----------------
+\input{secciones/09_reproducibilidad}
+
+% ---------------- Anexos ----------------
+
+\appendix
+\renewcommand{\thesection}{\Alph{section}}
+\section*{10. Anexos}
+\addcontentsline{toc}{section}{10. Anexos}
+% Letras oficiales del instructivo: la matriz (B) va primero.
+\setcounter{section}{1}\input{anexos/B_matriz_observaciones}   % Anexo B
+\setcounter{section}{0}\input{anexos/A_coevaluacion}           % Anexo A
+\setcounter{section}{2}\input{anexos/C_instalacion_y_uso}      % Anexo C
+\setcounter{section}{3}\input{anexos/D_historial_commits}      % Anexo D
+\setcounter{section}{4}\input{anexos/E_evidencias_adicionales} % Anexo E
+
+\end{document}
